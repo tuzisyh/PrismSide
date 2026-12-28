@@ -15,6 +15,36 @@
 
 ---
 
+## 界面实机预览
+
+<p align="center">
+  <img src="docs/assets/screen-split-demo.png" alt="PrismSide 左右分屏实时划词同步演示" width="100%" />
+  <br />
+  <sub>左侧网页划选文本 → 右侧 PrismSide 侧边栏实时同步引用条，无需复制粘贴</sub>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="33.3%">
+      <img src="docs/assets/screen-katex.png" alt="离线 KaTeX 数学公式精排" width="100%" />
+      <br />
+      <sub><b>离线 KaTeX 数学推导精排</b></sub>
+    </td>
+    <td align="center" width="33.3%">
+      <img src="docs/assets/screen-theme-studio.png" alt="10 套明暗主题工坊实时预览" width="100%" />
+      <br />
+      <sub><b>主题工坊 · 10 套明暗皮肤与壁纸</b></sub>
+    </td>
+    <td align="center" width="33.3%">
+      <img src="docs/assets/screen-settings.png" alt="三档操控护盾与绕开 IDM 下载设置" width="100%" />
+      <br />
+      <sub><b>整页护盾与绕开 IDM 下载设置</b></sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## 一眼看懂：传统侧边栏 vs PrismSide
 
 <p align="center">

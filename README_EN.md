@@ -15,6 +15,36 @@ Version **1.0.0** · Platform: Chrome / Edge 116+ (Manifest V3) · Storage: Loca
 
 ---
 
+## Live Interface Preview
+
+<p align="center">
+  <img src="docs/assets/screen-split-demo.png" alt="PrismSide split-screen live selection sync demo" width="100%" />
+  <br />
+  <sub>Highlight text on the left webpage → synced live into the PrismSide composer on the right, zero copy-paste</sub>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="33.3%">
+      <img src="docs/assets/screen-katex.png" alt="Offline KaTeX math rendering" width="100%" />
+      <br />
+      <sub><b>Offline KaTeX Math Derivations</b></sub>
+    </td>
+    <td align="center" width="33.3%">
+      <img src="docs/assets/screen-theme-studio.png" alt="Theme Studio with 10 light and dark presets" width="100%" />
+      <br />
+      <sub><b>Theme Studio · 10 Presets &amp; Wallpapers</b></sub>
+    </td>
+    <td align="center" width="33.3%">
+      <img src="docs/assets/screen-settings.png" alt="3-tier Agent shield and IDM-free download settings" width="100%" />
+      <br />
+      <sub><b>Agent Shield &amp; IDM-Free Download Modes</b></sub>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## At a Glance: Traditional AI Extensions vs. PrismSide
 
 <p align="center">
