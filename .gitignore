@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build & bundle outputs
+dist/
+*.zip
+*.crx
+*.pem
+
+# Vite & test caches
+.vite/
+coverage/
+
+# Environment & local secrets
+.env
+.env.*
+
+# Logs & OS junk
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini

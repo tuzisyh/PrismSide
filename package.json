@@ -1,0 +1,46 @@
+{
+  "name": "prismside-extension",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "description": "PrismSide — 多模型浏览器 AI 侧边栏扩展（自由切换多厂商模型、划词框选、视频总结、网页 Agent、智能下载与可复用技能）",
+  "homepage": "https://github.com/tuzisyh/PrismSide#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tuzisyh/PrismSide.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tuzisyh/PrismSide/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && vite build --config vite.content.config.ts && node scripts/postbuild.mjs",
+    "icons": "node scripts/postbuild.mjs --write-public",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dompurify": "^3.2.4",
+    "highlight.js": "^11.11.1",
+    "katex": "^0.19.1",
+    "lucide-react": "^0.511.0",
+    "marked": "^15.0.7",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.318",
+    "@types/katex": "^0.16.8",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.6",
+    "vitest": "^3.1.1"
+  }
+}

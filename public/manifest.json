@@ -1,0 +1,75 @@
+{
+  "manifest_version": 3,
+  "name": "PrismSide",
+  "short_name": "PrismSide",
+  "version": "1.0.0",
+  "minimum_chrome_version": "116",
+  "description": "多模型浏览器 AI 侧边栏：自由切换 OpenAI / Claude / Gemini / DeepSeek / Kimi / 通义 / 智谱 / Ollama，支持划词、框选、视频总结、网页 Agent、智能下载与技能复用。",
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "tabs",
+    "storage",
+    "unlimitedStorage",
+    "contextMenus",
+    "scripting",
+    "alarms",
+    "notifications",
+    "downloads"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "action": {
+    "default_title": "PrismSide (Alt+K)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+K",
+        "mac": "Alt+K"
+      },
+      "description": "打开或关闭 PrismSide 侧边栏"
+    },
+    "summarize-page": {
+      "suggested_key": {
+        "default": "Alt+S",
+        "mac": "Alt+S"
+      },
+      "description": "一键总结当前网页"
+    },
+    "region-capture": {
+      "suggested_key": {
+        "default": "Alt+A",
+        "mac": "Alt+A"
+      },
+      "description": "框选网页区域同步到侧边栏提问"
+    }
+  }
+}

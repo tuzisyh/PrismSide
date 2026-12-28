@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PrismSide — 左右分屏实时划取同步演示</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: "Segoe UI Variable Text", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", system-ui, sans-serif;
+        background: #f3f4f6;
+        color: #17191c;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Simulated Chrome Split Window */
+      .browser-shell {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+      }
+
+      .browser-chrome {
+        height: 44px;
+        padding: 0 14px;
+        background: #eef0f4;
+        border-bottom: 1px solid #dde1e7;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .traffic-dots {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .traffic-dots span {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #d1d5db;
+      }
+      .traffic-dots span:nth-child(1) { background: #f87171; }
+      .traffic-dots span:nth-child(2) { background: #fbbf24; }
+      .traffic-dots span:nth-child(3) { background: #34d399; }
+
+      .address-bar {
+        flex: 1;
+        max-width: 560px;
+        height: 28px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: #ffffff;
+        border: 1px solid #dcdfe6;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #586069;
+      }
+
+      .chrome-hint-pill {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 11px;
+        border-radius: 999px;
+        background: rgba(15, 118, 110, 0.1);
+        color: #0f766e;
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+
+      .chrome-crop-btn {
+        appearance: none;
+        border: 1px solid rgba(15, 118, 110, 0.3);
+        background: #ffffff;
+        color: #0f766e;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        height: 28px;
+        padding: 0 11px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 140ms ease;
+        white-space: nowrap;
+      }
+      .chrome-crop-btn:hover {
+        background: #0f766e;
+        color: #ffffff;
+        border-color: #0f766e;
+      }
+
+      .split-body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        position: relative;
+      }
+
+      /* Left Simulated Webpage */
+      .left-webpage {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        overflow-y: auto;
+        background: #ffffff;
+        padding: 36px 48px 72px;
+        position: relative;
+      }
+
+      .article-container {
+        max-width: 700px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .article-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #0f766e;
+        letter-spacing: 0.02em;
+      }
+
+      .article-title {
+        font-size: 26px;
+        font-weight: 700;
+        line-height: 1.32;
+        letter-spacing: -0.025em;
+        color: #111318;
+      }
+
+      .article-meta {
+        font-size: 12.5px;
+        color: #7c8591;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #eef0f3;
+      }
+
+      .guide-callout {
+        padding: 13px 16px;
+        border-radius: 12px;
+        background: #f5fbfa;
+        border: 1px solid #cdeae6;
+        color: #115e59;
+        font-size: 13px;
+        line-height: 1.65;
+      }
+
+      .article-h2 {
+        font-size: 17px;
+        font-weight: 650;
+        color: #17191c;
+        margin-top: 6px;
+      }
+
+      .article-p {
+        font-size: 14.8px;
+        line-height: 1.82;
+        color: #30363d;
+      }
+
+      .article-p::selection,
+      .article-quote::selection,
+      .article-h2::selection,
+      .article-title::selection {
+        background: rgba(15, 118, 110, 0.22);
+        color: #0b2833;
+      }
+
+      .article-quote {
+        padding: 13px 16px;
+        border-left: 3px solid #0f766e;
+        background: #f8fafb;
+        border-radius: 0 10px 10px 0;
+        font-size: 14px;
+        line-height: 1.75;
+        color: #374151;
+      }
+
+      .chart-card {
+        padding: 18px 20px;
+        border-radius: 14px;
+        border: 1px solid #e5e8ed;
+        background: #fbfcfd;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .chart-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 600;
+        color: #1f2329;
+      }
+
+      .chart-card-sub {
+        font-size: 11.5px;
+        font-weight: 400;
+        color: #7c8591;
+      }
+
+      #benchmark-canvas {
+        width: 100%;
+        height: 210px;
+        display: block;
+        border-radius: 8px;
+      }
+
+      /* Sync Bridge Divider */
+      .split-divider {
+        width: 1px;
+        background: #dcdfe6;
+        position: relative;
+        flex-shrink: 0;
+      }
+
+      .sync-arrow-toast {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.92);
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: #0f766e;
+        color: #ffffff;
+        font-size: 11.5px;
+        font-weight: 500;
+        white-space: nowrap;
+        box-shadow: 0 6px 20px rgba(15, 118, 110, 0.34);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+        z-index: 20;
+      }
+
+      .sync-arrow-toast.visible {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+
+      /* Right Real PrismSide Side Panel */
+      .right-sidepanel {
+        width: 420px;
+        max-width: 46vw;
+        height: 100%;
+        flex-shrink: 0;
+        background: #fafafa;
+        box-shadow: -4px 0 24px rgba(15, 20, 28, 0.06);
+      }
+
+      .right-sidepanel iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+      }
+
+      /* Crosshair Region Crop Overlay over Left Webpage */
+      .crop-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: none;
+        cursor: crosshair;
+        user-select: none;
+        background: rgba(12, 15, 22, 0.28);
+      }
+      .crop-overlay.active { display: block; }
+      .crop-overlay.dragging { background: transparent; }
+
+      .crop-tip {
+        position: fixed;
+        top: 60px;
+        left: 32%;
+        transform: translateX(-50%);
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: rgba(18, 21, 28, 0.88);
+        color: #ffffff;
+        font-size: 12.5px;
+        font-weight: 500;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+        pointer-events: none;
+      }
+
+      .crop-box {
+        position: fixed;
+        display: none;
+        border: 1.5px solid #ffffff;
+        border-radius: 6px;
+        box-shadow: 0 0 0 99999px rgba(12, 15, 22, 0.36), 0 0 0 1px rgba(15, 118, 110, 0.9);
+        pointer-events: none;
+      }
+
+      .crop-dim {
+        position: fixed;
+        display: none;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: rgba(18, 21, 28, 0.88);
+        color: #ffffff;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="browser-shell">
+      <div class="browser-chrome">
+        <div class="traffic-dots">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="address-bar">
+          <span>🔒</span>
+          <span>https://notes.prismside.dev/reading/hypergeometric-and-ai-agents</span>
+        </div>
+        <div class="chrome-hint-pill">
+          ← 在左侧划选任意文字，右侧侧边栏实时同步显示 →
+        </div>
+        <button type="button" id="top-crop-btn" class="chrome-crop-btn">
+          框选左侧图表 / 画面
+        </button>
+      </div>
+
+      <div class="split-body">
+        <section class="left-webpage" id="left-webpage">
+          <article class="article-container" id="article-root">
+            <div class="article-kicker">交互演示网页 · PrismSide 实时划词 & 框选同步</div>
+            <h1 class="article-title">从超几何分布到多模型浏览器助手：高密度阅读与推理笔记</h1>
+            <div class="article-meta">阅读约 3 分钟 · 你可以直接拖动鼠标选中下面任意一段文字，或者点击「框选提问」框选下方图表</div>
+
+            <div class="guide-callout">
+              <strong>怎么试？</strong>
+              ① 用鼠标在下面任意段落<strong>划选文字</strong>，右侧 PrismSide 会立刻同步弹出引用卡片，直接打字或点「翻译 / 解释 / 推导」就能问；
+              ② 点右侧欢迎页或输入框里的<strong>「框选提问」</strong>，在左侧拉框圈住下方的统计图表，松手后裁剪图会直接同步到右侧！
+            </div>
+
+            <h2 class="article-h2">一、为什么不放回抽样的方差比二项分布更小？</h2>
+            <p class="article-p">
+              从包含 N 个元素（其中 K 个为目标成功元素，比例 p = K/N）的有限总体中不放回地抽取 n 个样本，设随机变量 X 表示抽中目标元素的次数。利用示性随机变量分解，可以写成 X = I₁ + I₂ + … + Iₙ。与独立有放回的二项分布不同，任意两次抽样之间存在微弱的负相关性，其协方差严格等于 -pq / (N - 1)。
+            </p>
+            <div class="article-quote">
+              因此，超几何分布的方差为 Var(X) = np(1 - p) · (N - n) / (N - 1)。多出来的因子 (N - n) / (N - 1) 称为「有限总体修正系数（Finite Population Correction, FPC）」：当抽样比例 n/N 越大时，剩余总体的不确定性被消耗得越快，方差收缩越显著。
+            </div>
+
+            <h2 class="article-h2">二、长上下文与多模型协同阅读（English Excerpt）</h2>
+            <p class="article-p">
+              Modern browser-embedded AI side panels reduce context-switching friction by keeping reading and reasoning side by side. When users highlight a dense technical paragraph or crop a statistical chart on the left, live bidirectional synchronization eliminates repetitive copy-paste and preserves exact visual grounding for multimodal reasoning models.
+            </p>
+
+            <h2 class="article-h2">三、主流大模型首字延迟与上下文窗口对比（可框选此图表提问）</h2>
+            <div class="chart-card" id="chart-card">
+              <div class="chart-card-head">
+                <span>2026 主流模型阅读响应速度与上下文容量示意</span>
+                <span class="chart-card-sub">点击右侧「框选提问」可拖拽圈选此图</span>
+              </div>
+              <canvas id="benchmark-canvas" width="660" height="210"></canvas>
+            </div>
+          </article>
+        </section>
+
+        <div class="split-divider">
+          <div class="sync-arrow-toast" id="sync-arrow-toast">已同步 →</div>
+        </div>
+
+        <aside class="right-sidepanel">
+          <iframe id="prismside-frame" src="/sidepanel.html" title="PrismSide 侧边栏"></iframe>
+        </aside>
+      </div>
+    </div>
+
+    <div class="crop-overlay" id="crop-overlay">
+      <div class="crop-tip">在左侧网页拖拽框选任意区域，松手即同步到右侧 PrismSide · Esc 取消</div>
+      <div class="crop-box" id="crop-box"></div>
+      <div class="crop-dim" id="crop-dim"></div>
+    </div>
+
+    <script>
+      // 1. Draw crisp HiDPI chart on the left webpage
+      const chartCanvas = document.getElementById('benchmark-canvas');
+      function renderChart() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = chartCanvas.getBoundingClientRect();
+        const w = Math.max(480, Math.round(rect.width));
+        const h = 210;
+        chartCanvas.width = w * dpr;
+        chartCanvas.height = h * dpr;
+        const ctx = chartCanvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#fbfcfd';
+        ctx.fillRect(0, 0, w, h);
+
+        const data = [
+          { name: 'Kimi K2.5', ctx: '256K', score: 92, color: '#0f766e' },
+          { name: 'Gemini 2.5 Flash', ctx: '1M', score: 96, color: '#2563eb' },
+          { name: 'Claude 4.6 Sonnet', ctx: '200K', score: 95, color: '#c86442' },
+          { name: 'DeepSeek R1', ctx: '128K', score: 90, color: '#4f46e5' },
+          { name: 'GPT-4.1', ctx: '1M', score: 93, color: '#10a37f' },
+        ];
+
+        const leftPad = 128;
+        const rightPad = 68;
+        const barAreaW = w - leftPad - rightPad;
+
+        ctx.font = '500 12px "Segoe UI Variable Text", "PingFang SC", sans-serif';
+        data.forEach((d, idx) => {
+          const y = 20 + idx * 36;
+          ctx.fillStyle = '#30363d';
+          ctx.textAlign = 'right';
+          ctx.fillText(d.name, leftPad - 12, y + 15);
+
+          // Track
+          ctx.fillStyle = '#eef1f5';
+          ctx.beginPath();
+          ctx.roundRect(leftPad, y + 3, barAreaW, 18, 6);
+          ctx.fill();
+
+          // Filled bar
+          const fillW = Math.round((d.score / 100) * barAreaW);
+          ctx.fillStyle = d.color;
+          ctx.beginPath();
+          ctx.roundRect(leftPad, y + 3, fillW, 18, 6);
+          ctx.fill();
+
+          // Value label
+          ctx.fillStyle = '#586069';
+          ctx.textAlign = 'left';
+          ctx.fillText(d.score + ' · ' + d.ctx, leftPad + fillW + 8, y + 15);
+        });
+      }
+      renderChart();
+      window.addEventListener('resize', renderChart);
+
+      // 2. Real-time Left-to-Right Text Selection Sync
+      const frame = document.getElementById('prismside-frame');
+      const leftPane = document.getElementById('left-webpage');
+      const syncToast = document.getElementById('sync-arrow-toast');
+      let lastSent = '';
+      let toastTimer = null;
+
+      function flashSyncToast(label) {
+        syncToast.textContent = label;
+        syncToast.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => syncToast.classList.remove('visible'), 1300);
+      }
+
+      function syncSelectionToPanel() {
+        const sel = window.getSelection();
+        const text = (sel ? sel.toString() : '').trim();
+        if (text.length < 2 || text === lastSent) return;
+        lastSent = text;
+        frame.contentWindow?.postMessage(
+          {
+            type: 'PRISMSIDE_DEMO_SELECTION',
+            text,
+            pageTitle: document.title,
+            pageUrl: window.location.href,
+          },
+          window.location.origin,
+        );
+        flashSyncToast(`已同步 ${text.length} 字 →`);
+      }
+
+      let selTimer = null;
+      leftPane.addEventListener('mouseup', () => setTimeout(syncSelectionToPanel, 15));
+      document.addEventListener('selectionchange', () => {
+        clearTimeout(selTimer);
+        selTimer = setTimeout(syncSelectionToPanel, 140);
+      });
+
+      // 3. Real Crosshair Region Crop over Left Webpage -> Crisp PNG Sync to Right Side Panel
+      const cropOverlay = document.getElementById('crop-overlay');
+      const cropBox = document.getElementById('crop-box');
+      const cropDim = document.getElementById('crop-dim');
+      let cropDragging = false;
+      let startX = 0, startY = 0;
+      let curRect = { x: 0, y: 0, width: 0, height: 0 };
+
+      function openRegionCropper() {
+        cropOverlay.classList.add('active');
+        cropOverlay.classList.remove('dragging');
+        cropBox.style.display = 'none';
+        cropDim.style.display = 'none';
+      }
+
+      function closeRegionCropper() {
+        cropDragging = false;
+        cropOverlay.classList.remove('active', 'dragging');
+        cropBox.style.display = 'none';
+        cropDim.style.display = 'none';
+      }
+
+      function captureLeftRegionToPng(rect) {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const out = document.createElement('canvas');
+        out.width = Math.max(1, Math.round(rect.width * dpr));
+        out.height = Math.max(1, Math.round(rect.height * dpr));
+        const ctx = out.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, rect.width, rect.height);
+
+        // Copy live chart canvas if intersecting selection rectangle
+        const cRect = chartCanvas.getBoundingClientRect();
+        if (
+          cRect.right > rect.x &&
+          cRect.left < rect.x + rect.width &&
+          cRect.bottom > rect.y &&
+          cRect.top < rect.y + rect.height
+        ) {
+          ctx.drawImage(chartCanvas, cRect.left - rect.x, cRect.top - rect.y, cRect.width, cRect.height);
+        }
+
+        // Paint crisp visible text blocks intersecting selection rectangle
+        const nodes = leftPane.querySelectorAll('h1, h2, p, .article-quote, .chart-card-head span');
+        nodes.forEach((el) => {
+          const r = el.getBoundingClientRect();
+          if (r.right <= rect.x || r.left >= rect.x + rect.width || r.bottom <= rect.y || r.top >= rect.y + rect.height) {
+            return;
+          }
+          const cs = getComputedStyle(el);
+          ctx.fillStyle = cs.color || '#17191c';
+          ctx.font = `${cs.fontWeight} ${cs.fontSize} "Segoe UI Variable Text", "PingFang SC", sans-serif`;
+          const text = (el.textContent || '').trim();
+          const maxW = Math.min(r.width, rect.width - Math.max(0, r.left - rect.x) - 6);
+          const lineH = parseFloat(cs.lineHeight) || 22;
+          let line = '';
+          let curY = r.top - rect.y + parseFloat(cs.fontSize);
+          for (const ch of text) {
+            if (ctx.measureText(line + ch).width > Math.max(80, maxW)) {
+              ctx.fillText(line, r.left - rect.x, curY);
+              line = ch;
+              curY += lineH;
+            } else {
+              line += ch;
+            }
+          }
+          if (line) ctx.fillText(line, r.left - rect.x, curY);
+        });
+
+        return out.toDataURL('image/png');
+      }
+
+      cropOverlay.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) { closeRegionCropper(); return; }
+        cropDragging = true;
+        cropOverlay.classList.add('dragging');
+        startX = e.clientX;
+        startY = e.clientY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!cropDragging) return;
+        const x = Math.min(startX, e.clientX);
+        const y = Math.min(startY, e.clientY);
+        const width = Math.abs(e.clientX - startX);
+        const height = Math.abs(e.clientY - startY);
+        curRect = { x, y, width, height };
+        cropBox.style.display = 'block';
+        cropBox.style.left = x + 'px';
+        cropBox.style.top = y + 'px';
+        cropBox.style.width = width + 'px';
+        cropBox.style.height = height + 'px';
+        cropDim.style.display = 'block';
+        cropDim.textContent = `${Math.round(width)} × ${Math.round(height)}`;
+        cropDim.style.left = x + 'px';
+        cropDim.style.top = (y + height + 8) + 'px';
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!cropDragging) return;
+        const captured = { ...curRect };
+        closeRegionCropper();
+        if (captured.width < 20 || captured.height < 20) return;
+        const pngDataUrl = captureLeftRegionToPng(captured);
+        frame.contentWindow?.postMessage(
+          { type: 'PRISMSIDE_DEMO_REGION_IMAGE', imageDataUrl: pngDataUrl },
+          window.location.origin,
+        );
+        flashSyncToast('已同步框选画面 →');
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && cropOverlay.classList.contains('active')) {
+          closeRegionCropper();
+        }
+      });
+
+      document.getElementById('top-crop-btn').addEventListener('click', openRegionCropper);
+
+      window.addEventListener('message', (e) => {
+        if (e.origin === window.location.origin && e.data?.type === 'PRISMSIDE_DEMO_REQUEST_REGION_CROP') {
+          openRegionCropper();
+        }
+      });
+    </script>
+  </body>
+</html>
