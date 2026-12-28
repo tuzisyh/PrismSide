@@ -3,6 +3,7 @@ node_modules/
 
 # Build & bundle outputs
 dist/
+store-assets/
 *.zip
 *.crx
 *.pem

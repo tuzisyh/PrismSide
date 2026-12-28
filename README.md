@@ -212,6 +212,7 @@ pnpm run build
 
 ## 更多文档与许可
 
+- [PRIVACY.md](./PRIVACY.md)：隐私政策（中英双语）
 - [DESIGN.md](./DESIGN.md)：窄侧栏视觉规范、色彩令牌、字体体系与组件约束
 - [README_EN.md](./README_EN.md)：English Documentation
 - 开源协议：[MIT License](./LICENSE)

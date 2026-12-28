@@ -212,6 +212,7 @@ Load the generated `dist/` folder as an unpacked extension. To try the interacti
 
 ## Documentation & License
 
+- [PRIVACY.md](./PRIVACY.md): Privacy Policy (Bilingual ZH / EN)
 - [DESIGN.md](./DESIGN.md): Narrow-rail design tokens, typography, and Shadow DOM craft rules
 - [README.md](./README.md): 中文文档
 - License: [MIT License](./LICENSE)
