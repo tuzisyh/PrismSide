@@ -1,9 +1,16 @@
+import {
+  DEFAULT_CONVERSATION_LEDGER,
+  DEFAULT_CONVERSATION_LEDGER_STATS,
+  sanitizeLedgerConfig,
+} from './conversationLedger';
 import { DEFAULT_PROVIDERS } from './providers';
 import { DEFAULT_SKILLS } from './skills';
 import { DEFAULT_APPEARANCE } from './themes';
 import type {
   AppSettings,
   Conversation,
+  ConversationLedgerStats,
+  ConversationTrashEntry,
   PendingActionPayload,
   PromptSkill,
   ProviderConfig,
@@ -15,6 +22,8 @@ export const STORAGE_KEYS = {
   SETTINGS: 'prismside_settings_v1',
   SKILLS: 'prismside_skills_v1',
   CONVERSATIONS: 'prismside_conversations_v1',
+  CONVERSATION_TRASH: 'prismside_conv_trash_v1',
+  CONVERSATION_LEDGER_STATS: 'prismside_conv_ledger_stats_v1',
   SCHEDULES: 'prismside_schedules_v1',
   PENDING_ACTION: 'prismside_pending_action_v1',
 } as const;
@@ -35,6 +44,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   maxTokens: 4096,
   browserControlMode: 'ask',
   downloadSaveMode: 'ask',
+  conversationLedger: { ...DEFAULT_CONVERSATION_LEDGER },
   agentMaxSteps: 8,
   agentConfirmBeforeAction: true,
   exportIncludeFrontmatter: true,
@@ -145,6 +155,7 @@ export async function loadSettings(): Promise<AppSettings> {
     ...(stored || {}),
     browserControlMode,
     downloadSaveMode,
+    conversationLedger: sanitizeLedgerConfig(stored?.conversationLedger),
     fontSize,
     temperature:
       typeof stored?.temperature === 'number' && Number.isFinite(stored.temperature)
@@ -225,6 +236,33 @@ export async function loadScheduledTasks(): Promise<ScheduledTask[]> {
   const stored = await rawGet<ScheduledTask[]>(STORAGE_KEYS.SCHEDULES);
   if (!stored || !Array.isArray(stored)) return [];
   return stored;
+}
+
+export async function loadConversationTrash(): Promise<ConversationTrashEntry[]> {
+  const stored = await rawGet<ConversationTrashEntry[]>(STORAGE_KEYS.CONVERSATION_TRASH);
+  if (!stored || !Array.isArray(stored)) return [];
+  return stored.filter((e) => Boolean(e && typeof e.id === 'string' && e.conversation));
+}
+
+export async function saveConversationTrash(entries: ConversationTrashEntry[]): Promise<void> {
+  await rawSet(STORAGE_KEYS.CONVERSATION_TRASH, entries.slice(0, 120));
+}
+
+export async function loadConversationLedgerStats(): Promise<ConversationLedgerStats> {
+  const stored = await rawGet<Partial<ConversationLedgerStats>>(
+    STORAGE_KEYS.CONVERSATION_LEDGER_STATS,
+  );
+  if (!stored || typeof stored !== 'object') {
+    return { ...DEFAULT_CONVERSATION_LEDGER_STATS };
+  }
+  return {
+    ...DEFAULT_CONVERSATION_LEDGER_STATS,
+    ...stored,
+  };
+}
+
+export async function saveConversationLedgerStats(stats: ConversationLedgerStats): Promise<void> {
+  await rawSet(STORAGE_KEYS.CONVERSATION_LEDGER_STATS, stats);
 }
 
 export async function saveScheduledTasks(tasks: ScheduledTask[]): Promise<void> {

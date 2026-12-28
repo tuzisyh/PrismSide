@@ -1,3 +1,4 @@
+import { executeConversationSweep } from '../shared/conversationLedger';
 import {
   extractDirectFileUrlFromWrapperHtml,
   extractLinksFromRawHtml,
@@ -16,12 +17,16 @@ import { renderSkillPrompt } from '../shared/skills';
 import {
   clearPendingAction,
   consumePendingAction,
+  loadConversationLedgerStats,
   loadConversations,
+  loadConversationTrash,
   loadProviders,
   loadScheduledTasks,
   loadSettings,
   loadSkills,
+  saveConversationLedgerStats,
   saveConversations,
+  saveConversationTrash,
   saveScheduledTasks,
   setPendingAction,
 } from '../shared/storage';
@@ -42,6 +47,53 @@ import { extractVideoMetaForTab } from './videoFetcher';
 const MENU_ROOT_ID = 'prismside_root';
 const MENU_OPEN_ID = 'prismside_open_panel';
 const MENU_SKILL_PREFIX = 'prismside_skill:';
+const LEDGER_SWEEP_ALARM = 'prismside_conv_ledger_sweep';
+
+async function ensureConversationLedgerAlarm(): Promise<void> {
+  if (!chrome.alarms) return;
+  try {
+    const existing = await chrome.alarms.get(LEDGER_SWEEP_ALARM);
+    if (!existing) {
+      await chrome.alarms.create(LEDGER_SWEEP_ALARM, {
+        delayInMinutes: 15,
+        periodInMinutes: 360,
+      });
+    }
+  } catch {
+    // ignore alarm restrictions
+  }
+}
+
+async function runBackgroundConversationSweep(): Promise<void> {
+  try {
+    const [settings, conversations, trash, stats] = await Promise.all([
+      loadSettings(),
+      loadConversations(),
+      loadConversationTrash(),
+      loadConversationLedgerStats(),
+    ]);
+    if (!settings.conversationLedger?.enabled || settings.conversationLedger.dryRun) return;
+    const res = executeConversationSweep(
+      conversations,
+      trash,
+      stats,
+      settings.conversationLedger,
+    );
+    if (!res.applied) return;
+    if (res.plan.toMove.length > 0 || res.plan.toPurge.length > 0) {
+      await Promise.all([
+        saveConversations(res.nextConversations),
+        saveConversationTrash(res.nextTrash),
+        saveConversationLedgerStats(res.nextStats),
+      ]);
+      chrome.runtime.sendMessage({ type: 'CONVERSATIONS_CHANGED' }).catch(() => {});
+    } else {
+      await saveConversationLedgerStats(res.nextStats);
+    }
+  } catch {
+    // keep silent background sweep resilient
+  }
+}
 
 function isInjectableUrl(url?: string): boolean {
   if (!url) return false;
@@ -1662,6 +1714,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
   void rebuildContextMenus();
   void resetStaleRunningTasks().then(() => syncAllTaskAlarms());
+  void ensureConversationLedgerAlarm();
   // Immediately refresh content scripts on already-open web tabs so users don't have to F5 every tab after reload
   void reinjectOpenHttpTabs();
 });
@@ -1670,9 +1723,14 @@ chrome.runtime.onStartup.addListener(() => {
   chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
   void rebuildContextMenus();
   void resetStaleRunningTasks().then(() => syncAllTaskAlarms());
+  void ensureConversationLedgerAlarm();
 });
 
 chrome.alarms?.onAlarm?.addListener((alarm) => {
+  if (alarm.name === LEDGER_SWEEP_ALARM) {
+    void runBackgroundConversationSweep();
+    return;
+  }
   const taskId = getTaskIdFromAlarm(alarm.name);
   if (taskId) {
     void executeScheduledTask(taskId);

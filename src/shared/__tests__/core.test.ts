@@ -8,6 +8,15 @@ import {
   stripPartialActionBlockForDisplay,
 } from '../agentProtocol';
 import {
+  classifyConversationLifecycle,
+  DEFAULT_CONVERSATION_LEDGER,
+  DEFAULT_CONVERSATION_LEDGER_STATS,
+  executeConversationSweep,
+  moveConversationToTrash,
+  planConversationSweep,
+  restoreConversationFromTrash,
+} from '../conversationLedger';
+import {
   extractDirectFileUrlFromWrapperHtml,
   extractLinksFromRawHtml,
   extractUrlsFromJsString,
@@ -921,5 +930,134 @@ describe('Agent protocol, skills & markdown export', () => {
     expect(mdOut).toContain('title: "路径 C:\\\\notes \\"A\\"\\nB"');
     expect(mdOut).toContain('source_url: "https://example.com/?q=\\"1\\""');
     expect(mdOut).toContain('source_title: "标题\\\\1\\n行2"');
+  });
+
+  it('classifies conversation lifecycles and executes settle-ledger two-stage cleanup with dry-run & anti-regret restore', () => {
+    const now = 1_800_000_000_000;
+    const day = 86_400_000;
+    const hour = 3_600_000;
+
+    expect(DEFAULT_APPEARANCE.contentWidth).toBe('standard');
+    expect(DEFAULT_SETTINGS.conversationLedger.enabled).toBe(true);
+
+    const mkMsg = (id: string, role: 'user' | 'assistant', content = 'hi') => ({
+      id,
+      role,
+      content,
+      createdAt: now - 10 * day,
+    });
+
+    const convPinned = {
+      id: 'c_pinned',
+      title: '置顶长期资料',
+      pinned: true,
+      createdAt: now - 60 * day,
+      updatedAt: now - 60 * day,
+      messages: [mkMsg('u1', 'user'), mkMsg('a1', 'assistant')],
+    };
+    const convEphemeralOld = {
+      id: 'c_ephem_old',
+      title: '单词翻译',
+      createdAt: now - 5 * day,
+      updatedAt: now - 5 * day,
+      messages: [mkMsg('u2', 'user'), mkMsg('a2', 'assistant')],
+    };
+    const convIterativeFresh = {
+      id: 'c_iter_fresh',
+      title: '概率论多轮推导',
+      createdAt: now - 10 * day,
+      updatedAt: now - 10 * day,
+      messages: [mkMsg('u3', 'user'), mkMsg('a3', 'assistant'), mkMsg('u4', 'user'), mkMsg('a4', 'assistant')],
+    };
+    const convArchivedReady = {
+      id: 'c_arch_ready',
+      title: '已归档项目',
+      archivedAt: now - 30 * hour,
+      createdAt: now - 2 * day,
+      updatedAt: now - 2 * day,
+      messages: [mkMsg('u5', 'user'), mkMsg('a5', 'assistant'), mkMsg('u6', 'user'), mkMsg('a6', 'assistant')],
+    };
+    const convActive = {
+      id: 'c_active',
+      title: '当前正在看的旧对话',
+      createdAt: now - 40 * day,
+      updatedAt: now - 40 * day,
+      messages: [mkMsg('u7', 'user'), mkMsg('a7', 'assistant')],
+    };
+
+    expect(classifyConversationLifecycle(convPinned)).toBe('pinned');
+    expect(classifyConversationLifecycle(convEphemeralOld)).toBe('ephemeral');
+    expect(classifyConversationLifecycle(convIterativeFresh)).toBe('iterative');
+    expect(classifyConversationLifecycle(convArchivedReady)).toBe('archived');
+
+    const expiredTrash = {
+      id: 'c_trash_expired',
+      conversation: { ...convEphemeralOld, id: 'c_trash_expired' },
+      lifecycleMode: 'ephemeral' as const,
+      reason: 'ephemeral_idle' as const,
+      movedAt: now - 10 * day,
+      expiresAt: now - 1 * hour,
+      batchId: 'b_old',
+      estimatedBytes: 1024,
+    };
+
+    // Dry-run plans accurately without mutating state
+    const dryRes = executeConversationSweep(
+      [convPinned, convEphemeralOld, convIterativeFresh, convArchivedReady, convActive],
+      [expiredTrash],
+      DEFAULT_CONVERSATION_LEDGER_STATS,
+      { ...DEFAULT_CONVERSATION_LEDGER, dryRun: true },
+      { now, activeConvId: 'c_active' },
+    );
+    expect(dryRes.applied).toBe(false);
+    expect(dryRes.plan.toMove.map((m) => m.conversation.id).sort()).toEqual(['c_arch_ready', 'c_ephem_old']);
+    expect(dryRes.plan.toPurge.map((p) => p.id)).toEqual(['c_trash_expired']);
+    expect(dryRes.plan.pinnedProtectedCount).toBe(1);
+    expect(dryRes.plan.activeSkippedId).toBe('c_active');
+    expect(dryRes.nextConversations).toHaveLength(5);
+
+    // Live execution soft-moves expired chats to recycle bin and purges expired trash
+    const execRes = executeConversationSweep(
+      [convPinned, convEphemeralOld, convIterativeFresh, convArchivedReady, convActive],
+      [expiredTrash],
+      DEFAULT_CONVERSATION_LEDGER_STATS,
+      DEFAULT_CONVERSATION_LEDGER,
+      { now, activeConvId: 'c_active' },
+    );
+    expect(execRes.applied).toBe(true);
+    expect(execRes.nextConversations.map((c) => c.id).sort()).toEqual([
+      'c_active',
+      'c_iter_fresh',
+      'c_pinned',
+    ]);
+    expect(execRes.nextTrash.map((t) => t.id).sort()).toEqual(['c_arch_ready', 'c_ephem_old']);
+    expect(execRes.nextStats.totalMoved).toBe(2);
+    expect(execRes.nextStats.totalPurged).toBe(1);
+    expect(execRes.nextStats.reclaimedBytes).toBe(1024);
+
+    // Anti-regret restore puts chat back AND shields it from re-cleanup for 30 days
+    const restored = restoreConversationFromTrash(
+      'c_ephem_old',
+      execRes.nextConversations,
+      execRes.nextTrash,
+      execRes.nextStats,
+      DEFAULT_CONVERSATION_LEDGER,
+      now,
+    );
+    expect(restored.restored?.id).toBe('c_ephem_old');
+    expect(restored.nextStats.totalRestored).toBe(1);
+    const laterPlan = planConversationSweep(
+      restored.nextConversations,
+      restored.nextTrash,
+      DEFAULT_CONVERSATION_LEDGER,
+      { now: now + 10 * day },
+    );
+    expect(laterPlan.toMove.some((m) => m.conversation.id === 'c_ephem_old')).toBe(false);
+    expect(laterPlan.restoreProtectedCount).toBe(1);
+
+    // Manual delete soft-moves into trash cleanly
+    const manualTrash = moveConversationToTrash(convIterativeFresh, [], DEFAULT_CONVERSATION_LEDGER, now);
+    expect(manualTrash[0].reason).toBe('manual_delete');
+    expect(manualTrash[0].expiresAt).toBe(now + DEFAULT_CONVERSATION_LEDGER.trashRetentionDays * day);
   });
 });

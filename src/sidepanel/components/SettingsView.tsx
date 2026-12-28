@@ -10,10 +10,12 @@ import {
   Eye,
   EyeOff,
   HardDriveDownload,
+  History,
   KeyRound,
   Loader2,
   MousePointerClick,
   Palette,
+  Play,
   Plus,
   RefreshCw,
   Search,
@@ -24,12 +26,23 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import {
+  DEFAULT_CONVERSATION_LEDGER,
+  formatBytesBrief,
+  getLifecycleLabel,
+  planConversationSweep,
+  sanitizeLedgerConfig,
+  type ConversationSweepPlan,
+} from '../../shared/conversationLedger';
 import { fetchProviderModels, testProviderConnection } from '../../shared/llmClient';
 import { createCustomProvider, DEFAULT_PROVIDERS, detectProviderFromApiKey } from '../../shared/providers';
 import { DEFAULT_SETTINGS } from '../../shared/storage';
 import { DEFAULT_APPEARANCE, getThemePreset } from '../../shared/themes';
 import type {
   AppSettings,
+  Conversation,
+  ConversationLedgerStats,
+  ConversationTrashEntry,
   PromptSkill,
   ProviderConfig,
   ProviderProtocol,
@@ -52,6 +65,7 @@ type SettingsRoute =
   | { page: 'schedules' }
   | { page: 'browsing' }
   | { page: 'model-params' }
+  | { page: 'cleanup' }
   | { page: 'backup' };
 
 interface SettingsViewProps {
@@ -59,8 +73,13 @@ interface SettingsViewProps {
   settings: AppSettings;
   skills: PromptSkill[];
   scheduledTasks: ScheduledTask[];
+  conversations: Conversation[];
+  conversationTrash: ConversationTrashEntry[];
+  ledgerStats: ConversationLedgerStats;
+  activeConvId?: string | null;
   activePageUrl?: string;
   initialProviderId?: string | null;
+  initialPage?: 'root' | 'cleanup';
   themeStudioOpen?: boolean;
   onBack: () => void;
   onOpenThemeStudio: () => void;
@@ -71,6 +90,8 @@ interface SettingsViewProps {
   onUpdateSkills: (skills: PromptSkill[]) => void;
   onUpdateScheduledTasks: (tasks: ScheduledTask[]) => void;
   onRunScheduledTaskNow: (taskId: string) => Promise<void>;
+  onRunLedgerSweepNow: () => void;
+  onEmptyConversationTrash: () => void;
   onOpenConversation: (conversationId: string) => void;
   onNotify: (msg: string) => void;
 }
@@ -80,8 +101,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   settings,
   skills,
   scheduledTasks,
+  conversations,
+  conversationTrash,
+  ledgerStats,
+  activeConvId,
   activePageUrl,
   initialProviderId,
+  initialPage,
   themeStudioOpen = false,
   onBack,
   onOpenThemeStudio,
@@ -90,16 +116,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   onUpdateSkills,
   onUpdateScheduledTasks,
   onRunScheduledTaskNow,
+  onRunLedgerSweepNow,
+  onEmptyConversationTrash,
   onOpenConversation,
   onNotify,
 }) => {
   const importConfigRef = useRef<HTMLInputElement>(null);
+  const [previewPlan, setPreviewPlan] = useState<ConversationSweepPlan | null>(null);
 
   // Authentic iOS / Raycast navigation stack
   const [stack, setStack] = useState<SettingsRoute[]>(() =>
     initialProviderId
       ? [{ page: 'root' }, { page: 'providers' }, { page: 'provider-detail', providerId: initialProviderId }]
-      : [{ page: 'root' }],
+      : initialPage === 'cleanup'
+        ? [{ page: 'root' }, { page: 'cleanup' }]
+        : [{ page: 'root' }],
   );
 
   const currentRoute = stack[stack.length - 1];
@@ -341,7 +372,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       { id: 'sec-skills', title: '技能与市场', sub: '安装 SKILL.md、GitHub 技能、精选市场', keys: '技能 skill 市场 安装 导入 导出 提示词', route: { page: 'skills' } as SettingsRoute },
       { id: 'sec-schedules', title: '定时任务', sub: '每日早报、周期巡检、桌面通知', keys: '定时 闹钟 任务 巡检 通知 alarm schedule', route: { page: 'schedules' } as SettingsRoute },
       { id: 'sec-browsing', title: '划词与整页操控', sub: '划词工具栏、悬浮条、下载保存位置、操控权限', keys: '划词 悬浮 操控 agent 域名 网页 权限 下载 桌面 文件夹 另存为 idm 保存位置', route: { page: 'browsing' } as SettingsRoute },
-      { id: 'sec-params', title: '对话与模型参数', sub: '系统提示词、温度 Temperature、最大 Token', keys: '提示词 system prompt 温度 temperature token 字数', route: { page: 'model-params' } as SettingsRoute },
+      { id: 'sec-params', title: '对话与模型参数', sub: '阅读宽度、系统提示词、温度 Temperature、最大 Token', keys: '提示词 system prompt 温度 temperature token 字数 阅读 宽度 居中 收窄 边距', route: { page: 'model-params' } as SettingsRoute },
+      { id: 'sec-cleanup', title: '历史清理与台账', sub: '类 settle-ledger 生命周期自动清理、回收站与反悔保护', keys: '历史 清理 回收站 归档 台账 自动清理 settle ledger 过期 保留', route: { page: 'cleanup' } as SettingsRoute },
       { id: 'sec-backup', title: '数据备份与快捷键', sub: 'JSON 脱敏导出、恢复配置、Alt+K/S/A', keys: '备份 导出 导入 恢复 快捷键 markdown frontmatter', route: { page: 'backup' } as SettingsRoute },
     ];
 
@@ -401,6 +433,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         return '划词与整页操控';
       case 'model-params':
         return '对话与模型参数';
+      case 'cleanup':
+        return '历史清理与台账';
       case 'backup':
         return '备份与快捷键';
     }
@@ -653,6 +687,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <div className="settings-section">
                   <div className="settings-section-label">数据与系统</div>
                   <div className="inset-list">
+                    <button
+                      type="button"
+                      className="inset-row inset-nav-btn"
+                      onClick={() => pushRoute({ page: 'cleanup' })}
+                    >
+                      <div className="nav-row-lead">
+                        <span className="ios-setting-icon tone-teal"><History size={14} /></span>
+                        <span className="nav-row-label">历史清理与台账</span>
+                      </div>
+                      <div className="nav-row-trail">
+                        <span className="nav-row-value">
+                          {!settings.conversationLedger.enabled
+                            ? '已关闭'
+                            : settings.conversationLedger.dryRun
+                              ? '仅预览'
+                              : conversationTrash.length > 0
+                                ? `回收站 ${conversationTrash.length}`
+                                : `快查 ${settings.conversationLedger.ephemeralIdleDays}天`}
+                        </span>
+                        <ChevronRight size={14} className="nav-chevron" />
+                      </div>
+                    </button>
+
                     <button
                       type="button"
                       className="inset-row inset-nav-btn"
@@ -1468,6 +1525,41 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             <div className="settings-section">
+              <div className="settings-section-label">阅读排版宽度（居中留白，降低宽侧栏视觉负担）</div>
+              <div className="inset-list">
+                <div className="inset-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+                  <div className="option-pill-grid-4">
+                    {(
+                      [
+                        ['narrow', '紧凑居中'],
+                        ['standard', '舒适居中'],
+                        ['wide', '宽屏阅读'],
+                        ['full', '铺满全宽'],
+                      ] as const
+                    ).map(([val, label]) => (
+                      <button
+                        key={val}
+                        type="button"
+                        className={`option-tile-btn ${(settings.appearance.contentWidth || 'standard') === val ? 'active' : ''}`}
+                        onClick={() =>
+                          onUpdateSettings({
+                            ...settings,
+                            appearance: { ...settings.appearance, contentWidth: val },
+                          })
+                        }
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="inset-row-sub wrap">
+                    侧栏拉宽时正文与输入框同步向中间收窄；窄侧栏自动自适应留白
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="settings-section">
               <div className="settings-section-label">默认系统提示词 (System Prompt)</div>
               <div className="card" style={{ padding: 11 }}>
                 <textarea
@@ -1480,6 +1572,226 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </>
         )}
+
+        {/* ================= LEVEL 2: LIFECYCLE-AWARE CONVERSATION CLEANUP LEDGER ================= */}
+        {currentRoute.page === 'cleanup' && (() => {
+          const ledger = settings.conversationLedger || DEFAULT_CONVERSATION_LEDGER;
+          const patchLedger = (patch: Partial<typeof ledger>) => {
+            onUpdateSettings({
+              ...settings,
+              conversationLedger: { ...ledger, ...patch },
+            });
+            setPreviewPlan(null);
+          };
+          return (
+            <>
+              <div className="settings-section">
+                <div className="settings-section-label">自动清理策略（借鉴 settle-ledger 两阶段安全机制）</div>
+                <div className="inset-list">
+                  <div className="inset-row">
+                    <div className="inset-row-main">
+                      <div className="inset-row-title">启用生命周期自动清理</div>
+                      <div className="inset-row-sub wrap">区分快查 / 深聊 / 归档 / 置顶，先移回收站再静默彻底清理</div>
+                    </div>
+                    <button
+                      type="button"
+                      className={`switch ${ledger.enabled ? 'on' : ''}`}
+                      onClick={() => patchLedger({ enabled: !ledger.enabled })}
+                    />
+                  </div>
+                  <div className="inset-row">
+                    <div className="inset-row-main">
+                      <div className="inset-row-title">仅预览模式（Dry-Run）</div>
+                      <div className="inset-row-sub wrap">开启后只生成清理计划、不自动移动或删除任何会话</div>
+                    </div>
+                    <button
+                      type="button"
+                      className={`switch ${ledger.dryRun ? 'on' : ''}`}
+                      onClick={() => patchLedger({ dryRun: !ledger.dryRun })}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="settings-section">
+                <div className="settings-section-label">分层保留周期</div>
+                <div className="inset-list">
+                  <div className="inset-row">
+                    <div className="inset-row-main">
+                      <div className="inset-row-title">一次性快查会话</div>
+                      <div className="inset-row-sub">单轮问答、翻译、定时快报空闲后移入回收站</div>
+                    </div>
+                    <select
+                      className="field-select"
+                      style={{ width: 92, height: 29, padding: '0 8px', fontSize: 12 }}
+                      value={ledger.ephemeralIdleDays}
+                      onChange={(e) => patchLedger({ ephemeralIdleDays: Number(e.target.value) })}
+                    >
+                      <option value={1}>1 天</option>
+                      <option value={3}>3 天</option>
+                      <option value={7}>7 天</option>
+                      <option value={14}>14 天</option>
+                      <option value={30}>30 天</option>
+                    </select>
+                  </div>
+
+                  <div className="inset-row">
+                    <div className="inset-row-main">
+                      <div className="inset-row-title">多轮深聊 / 迭代会话</div>
+                      <div className="inset-row-sub">多轮追问或长跨度讨论享受更长冷却保护</div>
+                    </div>
+                    <select
+                      className="field-select"
+                      style={{ width: 92, height: 29, padding: '0 8px', fontSize: 12 }}
+                      value={ledger.iterativeIdleDays}
+                      onChange={(e) => patchLedger({ iterativeIdleDays: Number(e.target.value) })}
+                    >
+                      <option value={7}>7 天</option>
+                      <option value={14}>14 天</option>
+                      <option value={30}>30 天</option>
+                      <option value={90}>90 天</option>
+                      <option value={0}>永不清理</option>
+                    </select>
+                  </div>
+
+                  <div className="inset-row">
+                    <div className="inset-row-main">
+                      <div className="inset-row-title">归档防误操作缓冲</div>
+                      <div className="inset-row-sub">历史列表点「归档」后，缓冲期内取消可撤回</div>
+                    </div>
+                    <select
+                      className="field-select"
+                      style={{ width: 92, height: 29, padding: '0 8px', fontSize: 12 }}
+                      value={ledger.archiveGraceHours}
+                      onChange={(e) => patchLedger({ archiveGraceHours: Number(e.target.value) })}
+                    >
+                      <option value={1}>1 小时</option>
+                      <option value={6}>6 小时</option>
+                      <option value={24}>24 小时</option>
+                      <option value={72}>72 小时</option>
+                    </select>
+                  </div>
+
+                  <div className="inset-row">
+                    <div className="inset-row-main">
+                      <div className="inset-row-title">回收站保留天数</div>
+                      <div className="inset-row-sub">保留期内随时一键还原，还原后自动保护 30 天</div>
+                    </div>
+                    <select
+                      className="field-select"
+                      style={{ width: 92, height: 29, padding: '0 8px', fontSize: 12 }}
+                      value={ledger.trashRetentionDays}
+                      onChange={(e) => patchLedger({ trashRetentionDays: Number(e.target.value) })}
+                    >
+                      <option value={3}>3 天</option>
+                      <option value={7}>7 天</option>
+                      <option value={14}>14 天</option>
+                      <option value={30}>30 天</option>
+                    </select>
+                  </div>
+
+                  <div className="inset-row">
+                    <div className="inset-row-main">
+                      <div className="inset-row-title">置顶与当前打开会话</div>
+                      <div className="inset-row-sub">始终永久豁免，绝不被自动移走</div>
+                    </div>
+                    <span className="badge-teal">永久保护</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="settings-section">
+                <div className="settings-section-label">清理台账统计</div>
+                <div className="ledger-stats-grid">
+                  <div className="ledger-stat-tile">
+                    <div className="ledger-stat-val">{ledgerStats.totalMoved}</div>
+                    <div className="ledger-stat-lbl">累计移入回收站</div>
+                  </div>
+                  <div className="ledger-stat-tile">
+                    <div className="ledger-stat-val">{ledgerStats.totalPurged}</div>
+                    <div className="ledger-stat-lbl">累计彻底清理</div>
+                  </div>
+                  <div className="ledger-stat-tile">
+                    <div className="ledger-stat-val">{ledgerStats.totalRestored}</div>
+                    <div className="ledger-stat-lbl">反悔还原次数</div>
+                  </div>
+                  <div className="ledger-stat-tile">
+                    <div className="ledger-stat-val">{formatBytesBrief(ledgerStats.reclaimedBytes)}</div>
+                    <div className="ledger-stat-lbl">已释放空间</div>
+                  </div>
+                </div>
+
+                <div className="row-wrap" style={{ marginTop: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-xs"
+                    onClick={() => {
+                      const plan = planConversationSweep(conversations, conversationTrash, ledger, {
+                        activeConvId,
+                      });
+                      setPreviewPlan(plan);
+                      onNotify(
+                        `预览完成：待移回收站 ${plan.toMove.length} 条，待彻底清理 ${plan.toPurge.length} 条`,
+                      );
+                    }}
+                  >
+                    <Eye size={12} />
+                    预览清理计划
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-xs"
+                    onClick={() => {
+                      onRunLedgerSweepNow();
+                      setPreviewPlan(null);
+                    }}
+                  >
+                    <Play size={12} />
+                    立即整理
+                  </button>
+                  {conversationTrash.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-xs"
+                      style={{ marginLeft: 'auto' }}
+                      onClick={() => {
+                        if (window.confirm(`确定彻底清空回收站中的 ${conversationTrash.length} 条会话？`)) {
+                          onEmptyConversationTrash();
+                          setPreviewPlan(null);
+                        }
+                      }}
+                    >
+                      <Trash2 size={12} />
+                      清空回收站 ({conversationTrash.length})
+                    </button>
+                  )}
+                </div>
+
+                {previewPlan && (
+                  <div className="card selectable-text" style={{ marginTop: 8, gap: 6, padding: 10 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600 }}>
+                      计划预览：待移回收站 {previewPlan.toMove.length} 条 · 待彻底清理 {previewPlan.toPurge.length} 条
+                    </div>
+                    <div style={{ fontSize: 11.2, color: 'var(--ink-subtle)' }}>
+                      已豁免：置顶 {previewPlan.pinnedProtectedCount} 条 · 反悔保护 {previewPlan.restoreProtectedCount} 条
+                      {previewPlan.activeSkippedId ? ' · 当前会话 1 条' : ''}
+                    </div>
+                    {previewPlan.toMove.slice(0, 6).map((item) => (
+                      <div key={item.conversation.id} style={{ fontSize: 11.5, color: 'var(--ink-muted)' }}>
+                        • [{getLifecycleLabel(item.lifecycleMode)}] {item.conversation.title}（空闲 {item.idleHours}h）
+                      </div>
+                    ))}
+                    {previewPlan.toMove.length === 0 && previewPlan.toPurge.length === 0 && (
+                      <div style={{ fontSize: 11.5, color: 'var(--positive)' }}>
+                        当前没有到期需要清理的会话
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </>
+          );
+        })()}
 
         {/* ================= LEVEL 2: BACKUP & SHORTCUTS ================= */}
         {currentRoute.page === 'backup' && (
@@ -1641,6 +1953,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             ...(rawApp.messageStyle === 'editorial' || rawApp.messageStyle === 'carded'
                               ? { messageStyle: rawApp.messageStyle }
                               : {}),
+                            ...(rawApp.contentWidth === 'narrow' ||
+                            rawApp.contentWidth === 'standard' ||
+                            rawApp.contentWidth === 'wide' ||
+                            rawApp.contentWidth === 'full'
+                              ? { contentWidth: rawApp.contentWidth }
+                              : {}),
                             ...(typeof rawApp.ambientGlow === 'boolean' ? { ambientGlow: rawApp.ambientGlow } : {}),
                             customAccent: safeCustomAccent,
                             wallpaperDataUrl: safeWallpaper,
@@ -1660,6 +1978,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             fontSize: nextFont,
                             browserControlMode: nextControl,
                             downloadSaveMode: nextDl,
+                            conversationLedger:
+                              s.conversationLedger && typeof s.conversationLedger === 'object'
+                                ? sanitizeLedgerConfig(s.conversationLedger as Partial<AppSettings['conversationLedger']>)
+                                : settings.conversationLedger,
                             autoAttachActiveTab: typeof s.autoAttachActiveTab === 'boolean' ? s.autoAttachActiveTab : settings.autoAttachActiveTab,
                             enableSelectionToolbar: typeof s.enableSelectionToolbar === 'boolean' ? s.enableSelectionToolbar : settings.enableSelectionToolbar,
                             enableFloatingBall: typeof s.enableFloatingBall === 'boolean' ? s.enableFloatingBall : settings.enableFloatingBall,

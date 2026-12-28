@@ -40,6 +40,12 @@ import {
   PROMPT_INJECTION_GUARD,
   stripPartialActionBlockForDisplay,
 } from '../shared/agentProtocol';
+import {
+  DEFAULT_CONVERSATION_LEDGER_STATS,
+  executeConversationSweep,
+  moveConversationToTrash,
+  restoreConversationFromTrash,
+} from '../shared/conversationLedger';
 import { streamChat, type LlmInputMessage } from '../shared/llmClient';
 import { exportConversationToMarkdown } from '../shared/markdown';
 import { DEFAULT_PROVIDERS } from '../shared/providers';
@@ -48,12 +54,16 @@ import { applyThemeToDocument, getThemePreset } from '../shared/themes';
 import { formatTimestamp } from '../shared/videoTranscript';
 import {
   DEFAULT_SETTINGS,
+  loadConversationLedgerStats,
   loadConversations,
+  loadConversationTrash,
   loadProviders,
   loadScheduledTasks,
   loadSettings,
   loadSkills,
+  saveConversationLedgerStats,
   saveConversations,
+  saveConversationTrash,
   saveProviders,
   saveScheduledTasks,
   saveSettings,
@@ -69,6 +79,8 @@ import type {
   ChatImage,
   ChatMessage,
   Conversation,
+  ConversationLedgerStats,
+  ConversationTrashEntry,
   LiveSelectionState,
   PageContext,
   PageSnapshot,
@@ -122,6 +134,7 @@ import { SelectionSyncCard } from './components/SelectionSyncCard';
 import { SettingsView } from './components/SettingsView';
 import { SkillsView } from './components/SkillsView';
 import { ThemeStudioModal } from './components/ThemeStudioModal';
+import { TurnNavigator, type TurnNavItem } from './components/TurnNavigator';
 
 const PrismBrandIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
@@ -233,6 +246,7 @@ $$\\boxed{\\frac{N-n}{N-1},}$$
 export const App: React.FC = () => {
   const [view, setView] = useState<'chat' | 'skills' | 'settings'>('chat');
   const [settingsProviderFocus, setSettingsProviderFocus] = useState<string | null>(null);
+  const [settingsInitialPage, setSettingsInitialPage] = useState<'root' | 'cleanup'>('root');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [themeStudioOpen, setThemeStudioOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -242,6 +256,10 @@ export const App: React.FC = () => {
   const [skills, setSkills] = useState<PromptSkill[]>(DEFAULT_SKILLS);
   const [scheduledTasks, setScheduledTasks] = useState<ScheduledTask[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [conversationTrash, setConversationTrash] = useState<ConversationTrashEntry[]>([]);
+  const [ledgerStats, setLedgerStats] = useState<ConversationLedgerStats>(
+    DEFAULT_CONVERSATION_LEDGER_STATS,
+  );
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [draftSkill, setDraftSkill] = useState<Partial<PromptSkill> | null>(null);
 
@@ -298,8 +316,15 @@ export const App: React.FC = () => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const threadEndRef = useRef<HTMLDivElement>(null);
   const isAtBottomRef = useRef(true);
+  const pendingJumpMsgIdRef = useRef<string | null>(null);
+  const programmaticScrollUntilRef = useRef<number>(0);
+  const highlightTimerRef = useRef<number | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [activeTurnIndex, setActiveTurnIndex] = useState(0);
+  const [highlightedMsgId, setHighlightedMsgId] = useState<string | null>(null);
   const conversationsRef = useRef<Conversation[]>([]);
+  const conversationTrashRef = useRef<ConversationTrashEntry[]>([]);
+  const ledgerStatsRef = useRef<ConversationLedgerStats>(DEFAULT_CONVERSATION_LEDGER_STATS);
   const activeConvIdRef = useRef<string | null>(null);
   const activePageTabIdRef = useRef<number | undefined>(undefined);
   const refreshSeqRef = useRef(0);
@@ -360,6 +385,7 @@ export const App: React.FC = () => {
     return () => {
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
       if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+      if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
       if (recognitionRef.current) {
         try {
           recognitionRef.current.stop();
@@ -457,20 +483,54 @@ export const App: React.FC = () => {
   useEffect(() => {
     let mounted = true;
     async function init() {
-      const [loadedProviders, loadedSettings, loadedSkills, loadedConvs, loadedSchedules] =
-        await Promise.all([
-          loadProviders(),
-          loadSettings(),
-          loadSkills(),
-          loadConversations(),
-          loadScheduledTasks(),
-        ]);
+      const [
+        loadedProviders,
+        loadedSettings,
+        loadedSkills,
+        loadedConvs,
+        loadedSchedules,
+        loadedTrash,
+        loadedStats,
+      ] = await Promise.all([
+        loadProviders(),
+        loadSettings(),
+        loadSkills(),
+        loadConversations(),
+        loadScheduledTasks(),
+        loadConversationTrash(),
+        loadConversationLedgerStats(),
+      ]);
       if (!mounted) return;
-      conversationsRef.current = loadedConvs;
+
+      // Run settle-ledger-inspired lifecycle auto-cleanup silently on startup (respecting enabled/dryRun)
+      const sweep = executeConversationSweep(
+        loadedConvs,
+        loadedTrash,
+        loadedStats,
+        loadedSettings.conversationLedger,
+        { activeConvId: activeConvIdRef.current },
+      );
+      const finalConvs = sweep.applied ? sweep.nextConversations : loadedConvs;
+      const finalTrash = sweep.applied ? sweep.nextTrash : loadedTrash;
+      const finalStats = sweep.applied ? sweep.nextStats : loadedStats;
+
+      if (sweep.applied && (sweep.plan.toMove.length > 0 || sweep.plan.toPurge.length > 0)) {
+        void Promise.all([
+          saveConversations(finalConvs),
+          saveConversationTrash(finalTrash),
+          saveConversationLedgerStats(finalStats),
+        ]);
+      }
+
+      conversationsRef.current = finalConvs;
+      conversationTrashRef.current = finalTrash;
+      ledgerStatsRef.current = finalStats;
       setProviders(loadedProviders);
       setSettings(loadedSettings);
       setSkills(loadedSkills);
-      setConversations(loadedConvs);
+      setConversations(finalConvs);
+      setConversationTrash(finalTrash);
+      setLedgerStats(finalStats);
       setScheduledTasks(loadedSchedules);
       setAttachCurrentPage(loadedSettings.autoAttachActiveTab);
 
@@ -698,24 +758,179 @@ export const App: React.FC = () => {
     [flushConversationsNow, scheduleConversationsSave],
   );
 
-  // Smart sticky-bottom scroll: never fight the user when they scroll up during streaming
+  const scrollToMessageId = useCallback(
+    (msgId: string, opts?: { behavior?: ScrollBehavior; pulse?: boolean }) => {
+      const container = mainAreaRef.current;
+      if (!container) return false;
+      const escaped = typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(msgId)
+        : msgId.replace(/"/g, '\\"');
+      const targetEl = container.querySelector<HTMLElement>(`[data-msg-id="${escaped}"]`);
+      if (!targetEl) return false;
+
+      const cRect = container.getBoundingClientRect();
+      const tRect = targetEl.getBoundingClientRect();
+      const targetTop = Math.max(0, tRect.top - cRect.top + container.scrollTop - 16);
+      programmaticScrollUntilRef.current = Date.now() + 520;
+      // Anchor calmly at the question so streaming answers unfold downward without yanking the user away
+      isAtBottomRef.current = false;
+      container.scrollTo({
+        top: targetTop,
+        behavior: opts?.behavior ?? 'smooth',
+      });
+
+      const turnAttr = targetEl.dataset.userTurnIndex;
+      if (turnAttr !== undefined) {
+        const parsedIdx = Number(turnAttr);
+        if (Number.isFinite(parsedIdx)) setActiveTurnIndex(parsedIdx);
+      }
+
+      if (opts?.pulse) {
+        setHighlightedMsgId(msgId);
+        if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
+        highlightTimerRef.current = window.setTimeout(() => {
+          highlightTimerRef.current = null;
+          setHighlightedMsgId((cur) => (cur === msgId ? null : cur));
+        }, 1200);
+      }
+      return true;
+    },
+    [],
+  );
+
+  // Track bottom state + currently visible user turn for the Kimi-style left navigator
   const handleMainScroll = useCallback(() => {
     const el = mainAreaRef.current;
     if (!el) return;
     const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     const atBottom = distFromBottom < 72;
-    isAtBottomRef.current = atBottom;
+    if (Date.now() > programmaticScrollUntilRef.current) {
+      isAtBottomRef.current = atBottom;
+    }
     setShowScrollBottom(!atBottom && el.scrollHeight > el.clientHeight + 120);
+
+    const cTop = el.getBoundingClientRect().top;
+    const turnNodes = el.querySelectorAll<HTMLElement>('[data-user-turn-index]');
+    if (turnNodes.length > 0) {
+      let currentIdx = 0;
+      for (let i = 0; i < turnNodes.length; i++) {
+        const rect = turnNodes[i].getBoundingClientRect();
+        if (rect.top - cTop <= 110) {
+          currentIdx = i;
+        } else {
+          break;
+        }
+      }
+      setActiveTurnIndex((prev) => (prev === currentIdx ? prev : currentIdx));
+    }
   }, []);
 
+  // Immediately jump straight to the newly asked user question whenever the user sends a prompt
   useEffect(() => {
+    const jumpId = pendingJumpMsgIdRef.current;
+    if (!jumpId) return;
+    pendingJumpMsgIdRef.current = null;
+    const raf = window.requestAnimationFrame(() => {
+      const ok = scrollToMessageId(jumpId, { behavior: 'smooth', pulse: false });
+      if (!ok) {
+        threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }
+      window.setTimeout(() => handleMainScroll(), 280);
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [activeConvId, activeConversation?.messages.length, scrollToMessageId, handleMainScroll]);
+
+  // Gently follow bottom during streaming ONLY if the user explicitly stayed glued to the bottom
+  useEffect(() => {
+    if (pendingJumpMsgIdRef.current) return;
+    const el = mainAreaRef.current;
     if (isAtBottomRef.current) {
       threadEndRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' });
+    } else if (el) {
+      const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+      setShowScrollBottom(distFromBottom >= 72 && el.scrollHeight > el.clientHeight + 120);
     }
   }, [
-    activeConversation?.messages.length,
     activeConversation?.messages[activeConversation.messages.length - 1]?.content,
+    activeConversation?.messages[activeConversation.messages.length - 1]?.reasoning,
   ]);
+
+  // Reset active turn indicator when switching conversations
+  useEffect(() => {
+    const msgs = activeConversation?.messages || [];
+    const userCount = msgs.filter((m) => m.role === 'user').length;
+    setActiveTurnIndex(Math.max(0, userCount - 1));
+  }, [activeConvId]);
+
+  const updateTrashPersist = useCallback((next: ConversationTrashEntry[]) => {
+    conversationTrashRef.current = next;
+    setConversationTrash(next);
+    void saveConversationTrash(next);
+  }, []);
+
+  const updateLedgerStatsPersist = useCallback((next: ConversationLedgerStats) => {
+    ledgerStatsRef.current = next;
+    setLedgerStats(next);
+    void saveConversationLedgerStats(next);
+  }, []);
+
+  const handleRunLedgerSweepNow = useCallback(() => {
+    const res = executeConversationSweep(
+      conversationsRef.current,
+      conversationTrashRef.current,
+      ledgerStatsRef.current,
+      settings.conversationLedger,
+      { activeConvId: activeConvIdRef.current, forceApply: true },
+    );
+    if (res.plan.toMove.length === 0 && res.plan.toPurge.length === 0) {
+      updateLedgerStatsPersist(res.nextStats);
+      showToast('已扫描台账：当前没有到期需要清理的会话');
+      return;
+    }
+    conversationsRef.current = res.nextConversations;
+    setConversations(res.nextConversations);
+    flushConversationsNow(res.nextConversations);
+    updateTrashPersist(res.nextTrash);
+    updateLedgerStatsPersist(res.nextStats);
+    showToast(
+      `整理完成：移入回收站 ${res.plan.toMove.length} 条，彻底清理 ${res.plan.toPurge.length} 条`,
+    );
+  }, [settings.conversationLedger, flushConversationsNow, updateTrashPersist, updateLedgerStatsPersist, showToast]);
+
+  const handleRestoreTrashItem = useCallback(
+    (convId: string) => {
+      const res = restoreConversationFromTrash(
+        convId,
+        conversationsRef.current,
+        conversationTrashRef.current,
+        ledgerStatsRef.current,
+        settings.conversationLedger,
+      );
+      if (!res.restored) return;
+      conversationsRef.current = res.nextConversations;
+      setConversations(res.nextConversations);
+      flushConversationsNow(res.nextConversations);
+      updateTrashPersist(res.nextTrash);
+      updateLedgerStatsPersist(res.nextStats);
+      showToast(
+        `已还原「${res.restored.title.slice(0, 18)}」，并开启 ${settings.conversationLedger.restoreProtectionDays} 天反悔保护`,
+      );
+    },
+    [settings.conversationLedger, flushConversationsNow, updateTrashPersist, updateLedgerStatsPersist, showToast],
+  );
+
+  const handleEmptyConversationTrash = useCallback(() => {
+    const trashList = conversationTrashRef.current;
+    if (trashList.length === 0) return;
+    const bytes = trashList.reduce((s, e) => s + (e.estimatedBytes || 0), 0);
+    updateTrashPersist([]);
+    updateLedgerStatsPersist({
+      ...ledgerStatsRef.current,
+      totalPurged: ledgerStatsRef.current.totalPurged + trashList.length,
+      reclaimedBytes: ledgerStatsRef.current.reclaimedBytes + bytes,
+    });
+    showToast(`已彻底清空回收站（${trashList.length} 条）`);
+  }, [updateTrashPersist, updateLedgerStatsPersist, showToast]);
 
   const setControlMode = (mode: BrowserControlMode) => {
     updateSettingsPersist({
@@ -971,6 +1186,14 @@ export const App: React.FC = () => {
       const nextMessages = opts?.skipUserAppend
         ? [...baseMessages, assistantPlaceholder]
         : [...baseMessages, userMsg, assistantPlaceholder];
+
+      // Always jump straight to the newly asked user question right after commit
+      const jumpTargetUserMsg = opts?.skipUserAppend
+        ? [...baseMessages].reverse().find((m) => m.role === 'user')
+        : userMsg;
+      if (jumpTargetUserMsg) {
+        pendingJumpMsgIdRef.current = jumpTargetUserMsg.id;
+      }
 
       if (!convId) {
         convId = uid('conv');
@@ -1605,6 +1828,21 @@ export const App: React.FC = () => {
             return merged;
           });
         });
+      } else if (msg?.type === 'CONVERSATIONS_CHANGED') {
+        void Promise.all([
+          loadConversations(),
+          loadConversationTrash(),
+          loadConversationLedgerStats(),
+        ]).then(([loadedConvs, loadedTrash, loadedStats]) => {
+          conversationTrashRef.current = loadedTrash;
+          ledgerStatsRef.current = loadedStats;
+          setConversationTrash(loadedTrash);
+          setLedgerStats(loadedStats);
+          if (!abortRef.current) {
+            conversationsRef.current = loadedConvs;
+            setConversations(loadedConvs);
+          }
+        });
       } else if (msg?.type === 'AGENT_USER_ABORT') {
         abortRef.current?.abort();
         void setAgentBanner(false);
@@ -1980,6 +2218,23 @@ export const App: React.FC = () => {
     );
   }, [input, skills]);
 
+  const messages = activeConversation?.messages || [];
+  const userTurns: TurnNavItem[] = useMemo(() => {
+    const out: TurnNavItem[] = [];
+    for (const m of messages) {
+      if (m.role === 'user') {
+        const preview = m.content.replace(/\s+/g, ' ').trim().slice(0, 48) || '附件提问';
+        out.push({ id: m.id, index: out.length, preview });
+      }
+    }
+    return out;
+  }, [messages]);
+  const userTurnIndexById = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const t of userTurns) map.set(t.id, t.index);
+    return map;
+  }, [userTurns]);
+
   const handleCopyText = (text: string, customToast?: string) => {
     navigator.clipboard?.writeText(text).catch(() => {});
     showToast(customToast || '已复制到剪贴板');
@@ -2059,11 +2314,17 @@ export const App: React.FC = () => {
             settings={settings}
             skills={skills}
             scheduledTasks={scheduledTasks}
+            conversations={conversations}
+            conversationTrash={conversationTrash}
+            ledgerStats={ledgerStats}
+            activeConvId={activeConvId}
             activePageUrl={isExtensionRuntime() ? activePage?.url : undefined}
             initialProviderId={settingsProviderFocus}
+            initialPage={settingsInitialPage}
             themeStudioOpen={themeStudioOpen}
             onBack={() => {
               setSettingsProviderFocus(null);
+              setSettingsInitialPage('root');
               setView('chat');
             }}
             onOpenThemeStudio={() => setThemeStudioOpen(true)}
@@ -2072,9 +2333,12 @@ export const App: React.FC = () => {
             onUpdateSkills={updateSkillsPersist}
             onUpdateScheduledTasks={updateScheduledTasksPersist}
             onRunScheduledTaskNow={handleRunScheduledTaskNow}
+            onRunLedgerSweepNow={handleRunLedgerSweepNow}
+            onEmptyConversationTrash={handleEmptyConversationTrash}
             onOpenConversation={(convId) => {
               if (isBusy) handleStop();
               setActiveConvId(convId);
+              setSettingsInitialPage('root');
               setView('chat');
             }}
             onNotify={showToast}
@@ -2112,7 +2376,6 @@ export const App: React.FC = () => {
     );
   }
 
-  const messages = activeConversation?.messages || [];
   const lastAssistantIdx = (() => {
     for (let i = messages.length - 1; i >= 0; i--) {
       if (messages[i].role === 'assistant') return i;
@@ -2186,6 +2449,7 @@ export const App: React.FC = () => {
       <HistoryDrawer
         open={historyOpen}
         conversations={conversations}
+        trash={conversationTrash}
         activeId={activeConvId}
         currentPageUrl={isExtensionRuntime() ? activePage?.url : undefined}
         onClose={() => setHistoryOpen(false)}
@@ -2202,20 +2466,72 @@ export const App: React.FC = () => {
         }}
         onTogglePin={(id) =>
           updateConversationsPersist((prev) =>
-            prev.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)),
+            prev.map((c) =>
+              c.id === id ? { ...c, pinned: !c.pinned, archivedAt: !c.pinned ? undefined : c.archivedAt } : c,
+            ),
           )
         }
+        onToggleArchive={(id) => {
+          const target = conversationsRef.current.find((c) => c.id === id);
+          if (!target) return;
+          const willArchive = typeof target.archivedAt !== 'number';
+          updateConversationsPersist((prev) =>
+            prev.map((c) =>
+              c.id === id
+                ? { ...c, archivedAt: willArchive ? Date.now() : undefined, pinned: willArchive ? false : c.pinned }
+                : c,
+            ),
+          );
+          showToast(
+            willArchive
+              ? `已归档（${settings.conversationLedger.archiveGraceHours} 小时后自动移入回收站，期间可撤回）`
+              : '已取消归档，撤回自动清理计划',
+          );
+        }}
         onRename={(id, title) =>
           updateConversationsPersist((prev) =>
             prev.map((c) => (c.id === id ? { ...c, title } : c)),
           )
         }
         onDelete={(id) => {
+          const target = conversationsRef.current.find((c) => c.id === id);
           if (activeConvId === id && isBusy) handleStop();
-          updateConversationsPersist((prev) => prev.filter((c) => c.id !== id));
+          if (target) {
+            const nextTrash = moveConversationToTrash(
+              target,
+              conversationTrashRef.current,
+              settings.conversationLedger,
+            );
+            updateTrashPersist(nextTrash);
+            updateLedgerStatsPersist({
+              ...ledgerStatsRef.current,
+              totalMoved: ledgerStatsRef.current.totalMoved + 1,
+            });
+            showToast(`已移入回收站（${settings.conversationLedger.trashRetentionDays} 天内可一键还原）`);
+          }
+          updateConversationsPersist((prev) => prev.filter((c) => c.id !== id), true);
           if (activeConvId === id) setActiveConvId(null);
         }}
         onExport={handleExportMarkdown}
+        onRestoreFromTrash={handleRestoreTrashItem}
+        onPurgeTrashItem={(id) => {
+          const entry = conversationTrashRef.current.find((t) => t.id === id);
+          updateTrashPersist(conversationTrashRef.current.filter((t) => t.id !== id));
+          if (entry) {
+            updateLedgerStatsPersist({
+              ...ledgerStatsRef.current,
+              totalPurged: ledgerStatsRef.current.totalPurged + 1,
+              reclaimedBytes: ledgerStatsRef.current.reclaimedBytes + (entry.estimatedBytes || 0),
+            });
+          }
+          showToast('已彻底删除该会话');
+        }}
+        onEmptyTrash={handleEmptyConversationTrash}
+        onOpenCleanupSettings={() => {
+          setSettingsProviderFocus(null);
+          setSettingsInitialPage('cleanup');
+          setView('settings');
+        }}
       />
 
       {/* Ultra-Minimal Floating Top Bar */}
@@ -2476,6 +2792,8 @@ export const App: React.FC = () => {
                 providers={providers}
                 isLastAssistant={idx === lastAssistantIdx}
                 isBusy={isBusy}
+                userTurnIndex={userTurnIndexById.get(msg.id)}
+                highlighted={highlightedMsgId === msg.id}
                 onCopy={handleCopyText}
                 onRegenerate={handleRegenerate}
                 onEditResend={handleEditResend}
@@ -2498,10 +2816,27 @@ export const App: React.FC = () => {
                 }}
               />
             ))}
+            {(userTurns.length >= 2 || isBusy) && <div className="chat-thread-tail-spacer" />}
             <div ref={threadEndRef} />
           </div>
         )}
       </main>
+
+      {/* Kimi-inspired minimalist left quick-jump rail */}
+      <TurnNavigator
+        turns={userTurns}
+        activeTurnIndex={activeTurnIndex}
+        onJumpToTurn={(msgId) => scrollToMessageId(msgId, { behavior: 'smooth', pulse: true })}
+        onScrollTop={() => {
+          isAtBottomRef.current = false;
+          mainAreaRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onScrollBottom={() => {
+          isAtBottomRef.current = true;
+          setShowScrollBottom(false);
+          threadEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }}
+      />
 
       {showScrollBottom && messages.length > 0 && !pendingDownload && !pendingConfirm && (
         <button
@@ -2788,6 +3123,7 @@ export const App: React.FC = () => {
 
       {/* Composer Dock */}
       <footer className="composer-dock">
+        <div className="composer-dock-inner">
         {/* Popover: @ Multi-Tab Selector */}
         {activePopover === 'tabs' && (
           <div className="floating-popover">
@@ -3194,6 +3530,7 @@ export const App: React.FC = () => {
               )}
             </div>
           </div>
+        </div>
         </div>
       </footer>
       </div>

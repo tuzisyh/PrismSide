@@ -121,6 +121,7 @@ export interface PageSnapshot {
 
 export type BrowserControlMode = 'off' | 'ask' | 'auto';
 export type DownloadSaveMode = 'ask' | 'folder' | 'default';
+export type ContentWidthMode = 'narrow' | 'standard' | 'wide' | 'full';
 
 export interface ThemeAppearanceConfig {
   presetId: string;
@@ -129,6 +130,7 @@ export interface ThemeAppearanceConfig {
   radiusStyle: 'sharp' | 'balanced' | 'rounded';
   fontStyle: 'editorial' | 'modern' | 'mono';
   messageStyle: 'editorial' | 'carded';
+  contentWidth: ContentWidthMode;
   ambientGlow: boolean;
   wallpaperDataUrl: string;
   wallpaperOpacity: number;
@@ -258,6 +260,18 @@ export interface ChatMessage {
   isStreaming?: boolean;
 }
 
+export type ConversationLifecycleMode = 'pinned' | 'archived' | 'iterative' | 'ephemeral';
+
+export interface ConversationLedgerConfig {
+  enabled: boolean;
+  dryRun: boolean;
+  ephemeralIdleDays: number;
+  iterativeIdleDays: number; // 0 means never auto-clean iterative chats
+  archiveGraceHours: number;
+  trashRetentionDays: number;
+  restoreProtectionDays: number;
+}
+
 export interface Conversation {
   id: string;
   title: string;
@@ -265,8 +279,31 @@ export interface Conversation {
   createdAt: number;
   updatedAt: number;
   pinned?: boolean;
+  archivedAt?: number;
+  restoreProtectedUntil?: number;
   pageUrl?: string;
   pageTitle?: string;
+}
+
+export interface ConversationTrashEntry {
+  id: string;
+  conversation: Conversation;
+  lifecycleMode: ConversationLifecycleMode;
+  reason: 'ephemeral_idle' | 'iterative_idle' | 'archived_grace' | 'manual_delete';
+  movedAt: number;
+  expiresAt: number;
+  batchId: string;
+  estimatedBytes: number;
+}
+
+export interface ConversationLedgerStats {
+  totalMoved: number;
+  totalPurged: number;
+  totalRestored: number;
+  reclaimedBytes: number;
+  lastSweepAt?: number;
+  lastBatchMoved: number;
+  lastBatchPurged: number;
 }
 
 export interface AppSettings {
@@ -284,6 +321,7 @@ export interface AppSettings {
   maxTokens: number;
   browserControlMode: BrowserControlMode;
   downloadSaveMode: DownloadSaveMode;
+  conversationLedger: ConversationLedgerConfig;
   agentMaxSteps: number;
   agentConfirmBeforeAction: boolean;
   exportIncludeFrontmatter: boolean;
@@ -384,6 +422,7 @@ export type RuntimeMessage =
   | { type: 'SKILLS_UPDATED'; skills: PromptSkill[] }
   | { type: 'SCHEDULES_UPDATED'; tasks: ScheduledTask[] }
   | { type: 'SCHEDULES_CHANGED' }
+  | { type: 'CONVERSATIONS_CHANGED' }
   | { type: 'RUN_SCHEDULE_NOW'; taskId: string }
   | { type: 'AGENT_RUN_ACTION'; tabId?: number; action: AgentAction }
   | {

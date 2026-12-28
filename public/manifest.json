@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "PrismSide",
   "short_name": "PrismSide",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minimum_chrome_version": "116",
   "description": "多模型浏览器 AI 侧边栏：自由切换 OpenAI / Claude / Gemini / DeepSeek / Kimi / 通义 / 智谱 / Ollama，支持划词、框选、视频总结、网页 Agent、智能下载与技能复用。",
   "permissions": [

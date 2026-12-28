@@ -1,6 +1,6 @@
 {
   "name": "prismside-extension",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "private": true,
   "description": "PrismSide — 多模型浏览器 AI 侧边栏扩展（自由切换多厂商模型、划词框选、视频总结、网页 Agent、智能下载与可复用技能）",

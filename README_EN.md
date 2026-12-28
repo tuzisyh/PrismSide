@@ -11,7 +11,7 @@
 > **Bring every major LLM into your browser side panel — and connect reading, watching, operating, and downloading in one local-first workflow.**  
 > No vendor lock-in, no proxy backend, no IDM popup hijacks — live selection sync, offline KaTeX math, recordable `SKILL.md` workflows, and hard-blocked high-risk actions.
 
-Version **1.0.0** · Platform: Chrome / Edge 116+ (Manifest V3) · Storage: Local-only (0 backend / 0 telemetry) · License: MIT
+Version **1.1.0** · Platform: Chrome / Edge 116+ (Manifest V3) · Storage: Local-only (0 backend / 0 telemetry) · License: MIT
 
 ---
 
@@ -66,16 +66,18 @@ Most browser AI sidebars stop at **"lock you into one provider or a monthly wrap
 
 ---
 
-## Verified Engineering Baseline (v1.0.0)
+## Verified Engineering Baseline (v1.1.0)
 
 | Dimension | Implemented & Verified |
 |---|---|
 | Providers & Protocols | **12 built-in providers** + unlimited custom gateways (OpenAI / Anthropic / Gemini native SSE) |
 | Offline Math & Rich Output | Full offline **KaTeX** (0 external CDN fonts) + syntax-highlighted code + one-click TSV table copy |
+| Reading & Turn Navigation | **4-tier adjustable centered measure** (560/680/820px/Full) + auto-jump on send + **minimal left turn-jump rail** |
+| Conversation Lifecycle Ledger | Inspired by `settle-ledger`: **Pinned / Archived / Ephemeral / Iterative** routing + recycle bin + **30-day undo shield** + Dry-Run |
 | Multi-Tab Web Agent | **20+ cross-tab read/act/highlight/download actions** · 3-tier permission shield |
 | Smart Download Engine | Up to **25 files per batch (4-way concurrent unwrapping)** · `blob:` pipe bypasses IDM · live progress & abort |
-| UI & Responsive Craft | **10 Theme Studio presets** + custom accent/wallpaper · verified at `420×820` (**0 overflow / 0 console errors**) |
-| Code Quality & Tests | Strict TypeScript (`noUnusedLocals` / `noUnusedParameters`) **0 errors** · **23 / 23** automated Vitest checks passing |
+| UI & Responsive Craft | **10 Theme Studio presets** + custom accent/wallpaper · verified at `420×820` & `900×820` (**0 overflow / 0 errors**) |
+| Code Quality & Tests | Strict TypeScript (`noUnusedLocals` / `noUnusedParameters`) **0 errors** · **24 / 24** automated Vitest checks passing |
 
 ---
 
@@ -118,7 +120,7 @@ Requires Chromium **116+** (Chrome or Edge with native `chrome.sidePanel` suppor
 
 ### Option 1: Pre-Built Release Zip (No Node.js Needed)
 
-1. Download **`prismside-v1.0.0-mv3.zip`** from the [Releases page](https://github.com/tuzisyh/PrismSide/releases) and extract it to a permanent folder.
+1. Download **`prismside-v1.1.0-mv3.zip`** from the [Releases page](https://github.com/tuzisyh/PrismSide/releases) and extract it to a permanent folder.
 2. Open `chrome://extensions/` (or `edge://extensions/`).
 3. Enable **Developer mode** → click **Load unpacked** → select the extracted folder.
 4. Click the **PrismSide** toolbar icon (or press `Alt + K`), open Settings, paste any API key (or pick local Ollama), and start browsing.
@@ -156,6 +158,8 @@ Load the generated `dist/` folder as an unpacked extension. To try the interacti
 | Auto-Attach Active Tab | `On` | Toggle off per message or attach multiple tabs via `@` |
 | Selection Bar & Quick Card | `On` | Shadow DOM in-page answers with one-click handoff to the side panel |
 | Theme Studio | `Pure Minimal` | 10 light/dark presets, surface material, corner radius, font, accent, and wallpaper |
+| Content Reading Width | `Standard (680px)` | Adjustable centered measure (`Narrow` / `Standard` / `Wide` / `Full`) to prevent eye fatigue |
+| Conversation Cleanup Ledger | `3d Quick / 30d Deep` | `settle-ledger`-inspired 2-stage recycle bin (7d), archive grace (24h), 30d anti-regret restore shield & Dry-Run |
 | Scheduled Tasks | `On-Demand` | Daily, hourly, custom-interval, or one-shot web summaries with desktop notifications |
 
 ### Permissions Transparency
@@ -203,7 +207,8 @@ Load the generated `dist/` folder as an unpacked extension. To try the interacti
 - [x] Offline KaTeX, live selection sync, `Alt+A` region crop & clickable video timestamps
 - [x] 20+ action multi-tab Agent, 3-tier shield & IDM-free download engine
 - [x] Action recorder, open `SKILL.md` ecosystem & `chrome.alarms` scheduled tasks
-- [x] 6-layer security hardening, 23 automated unit tests & `v1.0.0` open-source release
+- [x] 6-layer security hardening, core automated tests & `v1.0.0` open-source release
+- [x] `v1.1.0` adjustable centered reading width, auto-jump on send, left turn-jump rail & `settle-ledger`-inspired conversation cleanup ledger
 - [ ] Full macOS / Linux verification pass
 - [ ] Chrome Web Store & Edge Add-ons packaging
 - [ ] Additional local automation triggers and pluggable tool integrations

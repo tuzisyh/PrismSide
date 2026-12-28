@@ -406,6 +406,7 @@ export const DEFAULT_APPEARANCE: ThemeAppearanceConfig = {
   radiusStyle: 'balanced',
   fontStyle: 'modern',
   messageStyle: 'editorial',
+  contentWidth: 'standard',
   ambientGlow: false,
   wallpaperDataUrl: '',
   wallpaperOpacity: 0.18,
@@ -480,6 +481,7 @@ export function applyThemeToDocument(
   root.dataset.radiusStyle = appearance.radiusStyle;
   root.dataset.fontStyle = appearance.fontStyle;
   root.dataset.messageStyle = appearance.messageStyle;
+  root.dataset.contentWidth = appearance.contentWidth || 'standard';
   root.dataset.fontSize = fontSize;
   root.dataset.hasWallpaper = appearance.wallpaperDataUrl ? 'true' : 'false';
 

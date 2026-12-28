@@ -421,6 +421,31 @@ export const ThemeStudioModal: React.FC<ThemeStudioModalProps> = ({
                 </div>
               </div>
 
+              <div className="theme-custom-section">
+                <div className="field-label">
+                  <span>内容阅读宽度（居中留白，降低长文阅读疲劳）</span>
+                </div>
+                <div className="option-pill-grid-4">
+                  {(
+                    [
+                      ['narrow', '紧凑居中'],
+                      ['standard', '舒适居中'],
+                      ['wide', '宽屏阅读'],
+                      ['full', '铺满全宽'],
+                    ] as const
+                  ).map(([val, label]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      className={`option-tile-btn ${(appearance.contentWidth || 'standard') === val ? 'active' : ''}`}
+                      onClick={() => patchAppearance({ contentWidth: val })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Ambient Glow & Custom Wallpaper */}
               <div className="theme-custom-section">
                 <div className="row-between">

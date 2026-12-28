@@ -68,6 +68,8 @@ interface MessageItemProps {
   onQuickFollowUp?: (prompt: string) => void;
   onInsertToPage?: (text: string) => void;
   onPreviewImage?: (dataUrl: string) => void;
+  userTurnIndex?: number;
+  highlighted?: boolean;
 }
 
 export const MessageItem: React.FC<MessageItemProps> = ({
@@ -82,6 +84,8 @@ export const MessageItem: React.FC<MessageItemProps> = ({
   onQuickFollowUp,
   onInsertToPage,
   onPreviewImage,
+  userTurnIndex,
+  highlighted,
 }) => {
   const [reasoningOpen, setReasoningOpen] = useState(Boolean(message.isStreaming && message.reasoning));
   const [stepsExpanded, setStepsExpanded] = useState(true);
@@ -199,7 +203,11 @@ export const MessageItem: React.FC<MessageItemProps> = ({
 
   if (message.role === 'user') {
     return (
-      <div className="msg-row user">
+      <div
+        className={`msg-row user ${highlighted ? 'jump-highlight' : ''}`}
+        data-msg-id={message.id}
+        data-user-turn-index={typeof userTurnIndex === 'number' ? userTurnIndex : undefined}
+      >
         {((message.attachedPages && message.attachedPages.length > 0) ||
           (message.files && message.files.length > 0)) && (
           <div className="msg-attachments">
@@ -313,7 +321,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({
     .slice(0, 12);
 
   return (
-    <div className="msg-row assistant">
+    <div className="msg-row assistant" data-msg-id={message.id}>
       <div className="msg-assistant-editorial">
         <div className="msg-assistant-head">
           <div className="msg-model-tag">
