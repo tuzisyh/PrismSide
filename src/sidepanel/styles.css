@@ -58,21 +58,22 @@
   --base-font-size: 14px;
   --heading-font: var(--font-display);
   --body-font: var(--font-sans);
-  --reading-max-width: 680px;
-  --reading-side-pad: clamp(20px, 5vw, 38px);
+  /* Fluid responsive measure: fills narrow rails cleanly, expands proportionally on wide panels (like Kimi) */
+  --reading-max-width: min(100%, max(540px, 82vw), 960px);
+  --reading-side-pad: clamp(18px, 3vw, 32px);
 }
 
 :root[data-content-width="narrow"] {
-  --reading-max-width: 560px;
-  --reading-side-pad: clamp(24px, 6.5vw, 48px);
+  --reading-max-width: min(100%, max(480px, 70vw), 720px);
+  --reading-side-pad: clamp(20px, 3.5vw, 36px);
 }
 :root[data-content-width="standard"] {
-  --reading-max-width: 680px;
-  --reading-side-pad: clamp(20px, 5vw, 38px);
+  --reading-max-width: min(100%, max(540px, 82vw), 960px);
+  --reading-side-pad: clamp(18px, 3vw, 32px);
 }
 :root[data-content-width="wide"] {
-  --reading-max-width: 820px;
-  --reading-side-pad: clamp(18px, 3.5vw, 30px);
+  --reading-max-width: min(100%, max(640px, 90vw), 1160px);
+  --reading-side-pad: clamp(16px, 2.5vw, 28px);
 }
 :root[data-content-width="full"] {
   --reading-max-width: 100%;
@@ -589,9 +590,9 @@ input[type="range"]:focus {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 12px 24px 36px;
+  padding: 12px var(--reading-side-pad) 36px;
   gap: 26px;
-  max-width: 460px;
+  max-width: var(--reading-max-width);
   width: 100%;
   margin: 0 auto;
   animation: fadeSlideUp 340ms var(--ease-out-expo);
@@ -676,7 +677,15 @@ input[type="range"]:focus {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
-  max-width: 296px;
+  max-width: 316px;
+}
+
+@media (min-width: 680px) {
+  .welcome-action-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: min(620px, 100%);
+    gap: 12px;
+  }
 }
 
 .welcome-action-card {
@@ -1870,10 +1879,10 @@ input[type="range"]:focus {
   color: var(--ink);
 }
 
-/* Composer Dock — Luxury Instrument Craft Centered with Reading Column */
+/* Composer Dock — Luxury Instrument Craft Centered & Flush with Reading Column */
 .composer-dock {
   flex-shrink: 0;
-  padding: 6px var(--reading-side-pad) 14px;
+  padding: 6px 0 14px;
   background: var(--canvas);
   position: relative;
   z-index: 40;
@@ -1881,19 +1890,17 @@ input[type="range"]:focus {
 
 .composer-dock-inner {
   width: 100%;
-  max-width: calc(var(--reading-max-width) - 2 * var(--reading-side-pad) + 12px);
+  max-width: var(--reading-max-width);
+  padding: 0 var(--reading-side-pad);
   margin: 0 auto;
   position: relative;
-}
-
-:root[data-content-width="full"] .composer-dock-inner {
-  max-width: 100%;
 }
 
 .download-dest-card,
 .agent-confirm-card,
 .recorder-banner {
-  width: min(calc(100% - 2 * var(--reading-side-pad) + 12px), calc(var(--reading-max-width) - 2 * var(--reading-side-pad) + 12px));
+  width: calc(var(--reading-max-width) - 2 * var(--reading-side-pad));
+  max-width: calc(100% - 28px);
   margin-left: auto;
   margin-right: auto;
 }
