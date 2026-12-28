@@ -1088,6 +1088,11 @@ input[type="range"]:focus {
   padding: 10px var(--reading-side-pad) 28px;
 }
 
+/* Guarantee generous clearance from left TurnNavigator ticks at every viewport width (even narrow or full-width) */
+.chat-thread.has-turn-nav {
+  padding-left: max(var(--reading-side-pad), 34px);
+}
+
 .chat-thread-tail-spacer {
   min-height: 46vh;
   flex-shrink: 0;
@@ -1569,14 +1574,20 @@ input[type="range"]:focus {
 
 .ps-math-block {
   margin: 0.95em 0;
-  padding: 6px 4px;
+  padding: 6px 4px 8px;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
   text-align: center;
 }
 
 .ps-math-block .katex-display { margin: 0; }
-.ps-math-block .katex { font-size: 1.06em; color: var(--ink); }
+.ps-math-block .katex { font-size: 1.04em; color: var(--ink); }
+@media (max-width: 520px) {
+  .ps-math-block .katex {
+    font-size: 0.92em;
+  }
+}
 .ps-math-inline .katex { font-size: 1.02em; color: var(--ink); }
 .ps-markdown .katex .boxpad { padding: 4px 8px; }
 
@@ -3756,8 +3767,8 @@ input[type="range"]:focus {
 /* Kimi-Inspired Minimalist Left Quick-Jump Turn Navigator */
 .turn-nav-wrap {
   position: fixed;
-  left: 6px;
-  top: 50%;
+  left: 4px;
+  top: 46%;
   transform: translateY(-50%);
   z-index: 34;
   display: flex;
@@ -3769,7 +3780,7 @@ input[type="range"]:focus {
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  padding: 8px 6px 8px 4px;
+  padding: 6px 4px 6px 2px;
   border-radius: 10px;
 }
 
@@ -3781,7 +3792,7 @@ input[type="range"]:focus {
   appearance: none;
   border: none;
   background: transparent;
-  padding: 4px 4px 4px 2px;
+  padding: 4px 3px 4px 1px;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -3789,30 +3800,46 @@ input[type="range"]:focus {
 
 .turn-nav-dash {
   display: block;
-  width: 9px;
+  width: 7px;
   height: 2px;
   border-radius: 99px;
   background: var(--ink-subtle);
-  opacity: 0.45;
+  opacity: 0.42;
   transition: width 160ms var(--ease-out-expo), opacity 140ms ease, background 140ms ease;
 }
 
 .turn-nav-tick:hover .turn-nav-dash {
-  width: 14px;
+  width: 11px;
   opacity: 0.85;
   background: var(--accent);
 }
 
 .turn-nav-tick.active .turn-nav-dash {
-  width: 15px;
+  width: 11px;
   height: 2.5px;
   opacity: 0.95;
   background: var(--ink);
 }
 
+@media (min-width: 760px) {
+  .turn-nav-wrap {
+    left: 10px;
+  }
+  .turn-nav-dash {
+    width: 9px;
+  }
+  .turn-nav-tick:hover .turn-nav-dash,
+  .turn-nav-tick.active .turn-nav-dash {
+    width: 15px;
+  }
+  :root[data-content-width="full"] .chat-thread.has-turn-nav {
+    padding-left: 44px;
+  }
+}
+
 .turn-nav-popover {
   position: absolute;
-  left: 24px;
+  left: 20px;
   top: 50%;
   transform: translateY(-50%);
   width: min(252px, calc(100vw - 44px));

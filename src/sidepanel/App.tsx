@@ -2784,7 +2784,7 @@ export const App: React.FC = () => {
             )}
           </div>
         ) : (
-          <div className="chat-thread">
+          <div className={`chat-thread ${userTurns.length >= 2 ? 'has-turn-nav' : ''}`}>
             {messages.map((msg, idx) => (
               <MessageItem
                 key={msg.id}
