@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 330" width="920" height="330">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+    <style>
+      .f { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="330" rx="18" fill="url(#bg)" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="460" y="34" text-anchor="middle" class="f" font-size="16" font-weight="700" fill="#0f172a">PrismSide 核心架构与端到端工作流</text>
+
+  <!-- Step 1 -->
+  <g filter="url(#shadow)">
+    <rect x="28" y="56" width="198" height="244" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+    <rect x="28" y="56" width="198" height="38" rx="14" fill="#eff6ff"/>
+    <rect x="28" y="80" width="198" height="14" fill="#eff6ff"/>
+  </g>
+  <text x="44" y="80" class="f" font-size="12.5" font-weight="700" fill="#1d4ed8">① 网页侧输入采集</text>
+  <g class="f" font-size="11.5" fill="#334155">
+    <rect x="40" y="106" width="174" height="34" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+    <text x="50" y="127">划词实时同步 &amp; 快答浮窗</text>
+    <rect x="40" y="148" width="174" height="34" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+    <text x="50" y="169">Alt+A 区域框选截图提问</text>
+    <rect x="40" y="190" width="174" height="34" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+    <text x="50" y="211">@ 跨多标签页正文引用</text>
+    <rect x="40" y="232" width="174" height="34" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+    <text x="50" y="253">视频字幕提取 + 动作录制</text>
+    <text x="127" y="286" text-anchor="middle" font-size="10.5" fill="#64748b">Shadow DOM 隔离注入</text>
+  </g>
+
+  <!-- Arrow 1->2 -->
+  <path d="M231 178 L246 178 M241 173 L247 178 L241 183" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <!-- Step 2 -->
+  <g filter="url(#shadow)">
+    <rect x="250" y="56" width="198" height="244" rx="14" fill="#ffffff" stroke="#99f6e4" stroke-width="1.2"/>
+    <rect x="250" y="56" width="198" height="38" rx="14" fill="#f0fdfa"/>
+    <rect x="250" y="80" width="198" height="14" fill="#f0fdfa"/>
+  </g>
+  <text x="266" y="80" class="f" font-size="12.5" font-weight="700" fill="#0f766e">② 多厂商流式与渲染</text>
+  <g class="f" font-size="11.5" fill="#334155">
+    <rect x="262" y="106" width="174" height="34" rx="8" fill="#f0fdfa" stroke="#ccfbf1"/>
+    <text x="272" y="127">OpenAI / Claude / Gemini</text>
+    <rect x="262" y="148" width="174" height="34" rx="8" fill="#f0fdfa" stroke="#ccfbf1"/>
+    <text x="272" y="169">自定义网关 &amp; 本地 Ollama</text>
+    <rect x="262" y="190" width="174" height="34" rx="8" fill="#f0fdfa" stroke="#ccfbf1"/>
+    <text x="272" y="211">离线 KaTeX + 代码/TSV 表</text>
+    <rect x="262" y="232" width="174" height="34" rx="8" fill="#f0fdfa" stroke="#ccfbf1"/>
+    <text x="272" y="253">思考折叠 · 换模型重试</text>
+    <text x="349" y="286" text-anchor="middle" font-size="10.5" fill="#0f766e">浏览器直连 · 0 代理中转</text>
+  </g>
+
+  <!-- Arrow 2->3 -->
+  <path d="M453 178 L468 178 M463 173 L469 178 L463 183" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <!-- Step 3 -->
+  <g filter="url(#shadow)">
+    <rect x="472" y="56" width="198" height="244" rx="14" fill="#ffffff" stroke="#fde68a" stroke-width="1.2"/>
+    <rect x="472" y="56" width="198" height="38" rx="14" fill="#fffbeb"/>
+    <rect x="472" y="80" width="198" height="14" fill="#fffbeb"/>
+  </g>
+  <text x="488" y="80" class="f" font-size="12.5" font-weight="700" fill="#b45309">③ 网页 Agent 与下载</text>
+  <g class="f" font-size="11.5" fill="#334155">
+    <rect x="484" y="106" width="174" height="34" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+    <text x="494" y="127">20+ 跨页读写与高亮定位</text>
+    <rect x="484" y="148" width="174" height="34" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+    <text x="494" y="169">LMS / Moodle 并发解包</text>
+    <rect x="484" y="190" width="174" height="34" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+    <text x="494" y="211">blob: 管线绕开 IDM 弹窗</text>
+    <rect x="484" y="232" width="174" height="34" rx="8" fill="#fffbeb" stroke="#fde68a"/>
+    <text x="494" y="253">单文件另存 / 批量选目录</text>
+    <text x="571" y="286" text-anchor="middle" font-size="10.5" fill="#b45309">三档护盾 · 高危操作硬拦截</text>
+  </g>
+
+  <!-- Arrow 3->4 -->
+  <path d="M675 178 L690 178 M685 173 L691 178 L685 183" stroke="#0f766e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <!-- Step 4 -->
+  <g filter="url(#shadow)">
+    <rect x="694" y="56" width="198" height="244" rx="14" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.2"/>
+    <rect x="694" y="56" width="198" height="38" rx="14" fill="#f5f3ff"/>
+    <rect x="694" y="80" width="198" height="14" fill="#f5f3ff"/>
+  </g>
+  <text x="710" y="80" class="f" font-size="12.5" font-weight="700" fill="#6d28d9">④ 技能沉淀与自动化</text>
+  <g class="f" font-size="11.5" fill="#334155">
+    <rect x="706" y="106" width="174" height="34" rx="8" fill="#f5f3ff" stroke="#e9d5ff"/>
+    <text x="716" y="127">标准 SKILL.md 导入导出</text>
+    <rect x="706" y="148" width="174" height="34" rx="8" fill="#f5f3ff" stroke="#e9d5ff"/>
+    <text x="716" y="169">chrome.alarms 定时巡检</text>
+    <rect x="706" y="190" width="174" height="34" rx="8" fill="#f5f3ff" stroke="#e9d5ff"/>
+    <text x="716" y="211">10 套皮肤主题工坊定制</text>
+    <rect x="706" y="232" width="174" height="34" rx="8" fill="#f5f3ff" stroke="#e9d5ff"/>
+    <text x="716" y="253">Markdown 导出 &amp; 脱敏备份</text>
+    <text x="793" y="286" text-anchor="middle" font-size="10.5" fill="#6d28d9">纯 chrome.storage.local</text>
+  </g>
+</svg>

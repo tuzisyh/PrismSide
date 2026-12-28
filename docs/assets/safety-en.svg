@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 356" width="920" height="356">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+    <style>
+      .f { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="356" rx="18" fill="url(#bg)" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="460" y="34" text-anchor="middle" class="f" font-size="16" font-weight="700" fill="#0f172a">6-Layer Local Security Net: Safe Agent + Protected Keys</text>
+
+  <!-- Row 1 -->
+  <g filter="url(#shadow)">
+    <rect x="28" y="54" width="274" height="106" rx="13" fill="#ffffff" stroke="#fde68a" stroke-width="1.2"/>
+  </g>
+  <rect x="42" y="68" width="26" height="22" rx="6" fill="#fef3c7"/>
+  <text x="55" y="83" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#b45309">01</text>
+  <text x="76" y="83" class="f" font-size="12.5" font-weight="700" fill="#0f172a">3-Tier Control Shield</text>
+  <text x="42" y="109" class="f" font-size="11" fill="#475569">Read-Only / Confirm Writes / Auto</text>
+  <text x="42" y="128" class="f" font-size="11" fill="#475569">Inline approval before mutating clicks</text>
+  <text x="42" y="147" class="f" font-size="10.6" fill="#b45309">Instant abort &amp; panel-close cleanup</text>
+
+  <g filter="url(#shadow)">
+    <rect x="323" y="54" width="274" height="106" rx="13" fill="#ffffff" stroke="#fecdd3" stroke-width="1.2"/>
+  </g>
+  <rect x="337" y="68" width="26" height="22" rx="6" fill="#ffe4e6"/>
+  <text x="350" y="83" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#be123c">02</text>
+  <text x="371" y="83" class="f" font-size="12.5" font-weight="700" fill="#0f172a">Hard-Blocked High Risk</text>
+  <text x="337" y="109" class="f" font-size="11" fill="#475569">Blocks password, card &amp; OTP typing</text>
+  <text x="337" y="128" class="f" font-size="11" fill="#475569">Blocks pay / checkout / delete actions</text>
+  <text x="337" y="147" class="f" font-size="10.6" fill="#be123c">Enforced across main DOM &amp; iframes</text>
+
+  <g filter="url(#shadow)">
+    <rect x="618" y="54" width="274" height="106" rx="13" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.2"/>
+  </g>
+  <rect x="632" y="68" width="26" height="22" rx="6" fill="#dbeafe"/>
+  <text x="645" y="83" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#1d4ed8">03</text>
+  <text x="666" y="83" class="f" font-size="12.5" font-weight="700" fill="#0f172a">Prompt Injection Guard</text>
+  <text x="632" y="109" class="f" font-size="11" fill="#475569">Wraps page text as untrusted context</text>
+  <text x="632" y="128" class="f" font-size="11" fill="#475569">Strips visually hidden DOM traps</text>
+  <text x="632" y="147" class="f" font-size="10.6" fill="#1d4ed8">Q&amp;A JSON blocks never hijack Agent</text>
+
+  <!-- Row 2 -->
+  <g filter="url(#shadow)">
+    <rect x="28" y="176" width="274" height="106" rx="13" fill="#ffffff" stroke="#99f6e4" stroke-width="1.2"/>
+  </g>
+  <rect x="42" y="190" width="26" height="22" rx="6" fill="#ccfbf1"/>
+  <text x="55" y="205" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#0f766e">04</text>
+  <text x="76" y="205" class="f" font-size="12.5" font-weight="700" fill="#0f172a">Attribute-Safe Rendering</text>
+  <text x="42" y="231" class="f" font-size="11" fill="#475569">Fail-closed DOMPurify, no inline style</text>
+  <text x="42" y="250" class="f" font-size="11" fill="#475569">DOM TEXT_NODE hydration for KaTeX</text>
+  <text x="42" y="269" class="f" font-size="10.6" fill="#0f766e">Immune to attribute-breakout XSS</text>
+
+  <g filter="url(#shadow)">
+    <rect x="323" y="176" width="274" height="106" rx="13" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.2"/>
+  </g>
+  <rect x="337" y="190" width="26" height="22" rx="6" fill="#d1fae5"/>
+  <text x="350" y="205" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#047857">05</text>
+  <text x="371" y="205" class="f" font-size="12.5" font-weight="700" fill="#0f172a">Local-Only Key Safety</text>
+  <text x="337" y="231" class="f" font-size="11" fill="#475569">Stored strictly in chrome.storage.local</text>
+  <text x="337" y="250" class="f" font-size="11" fill="#475569">Gemini header auth + sanitized export</text>
+  <text x="337" y="269" class="f" font-size="10.6" fill="#047857">Clears local key if import swaps baseUrl</text>
+
+  <g filter="url(#shadow)">
+    <rect x="618" y="176" width="274" height="106" rx="13" fill="#ffffff" stroke="#ddd6fe" stroke-width="1.2"/>
+  </g>
+  <rect x="632" y="190" width="26" height="22" rx="6" fill="#ede9fe"/>
+  <text x="645" y="205" text-anchor="middle" class="f" font-size="11.5" font-weight="700" fill="#6d28d9">06</text>
+  <text x="666" y="205" class="f" font-size="12.5" font-weight="700" fill="#0f172a">Strict IPC &amp; Fetch Guards</text>
+  <text x="632" y="231" class="f" font-size="11" fill="#475569">Privileged worker IPC blocks tab scripts</text>
+  <text x="632" y="250" class="f" font-size="11" fill="#475569">Cross-origin tracks omit cookies &amp; LAN</text>
+  <text x="632" y="269" class="f" font-size="10.6" fill="#6d28d9">Per-domain exclusion list supported</text>
+
+  <!-- Bottom Guarantee Bar -->
+  <rect x="28" y="298" width="864" height="38" rx="10" fill="#0f172a"/>
+  <text x="460" y="322" text-anchor="middle" class="f" font-size="12" font-weight="600" fill="#f8fafc">100% Local Extension · 0 Backend Servers · 0 Telemetry · Every Line Auditable</text>
+</svg>

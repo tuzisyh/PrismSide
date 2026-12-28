@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" width="920" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <linearGradient id="roseHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fff1f2"/>
+      <stop offset="100%" stop-color="#ffe4e6"/>
+    </linearGradient>
+    <linearGradient id="tealHead" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f0fdfa"/>
+      <stop offset="100%" stop-color="#ccfbf1"/>
+    </linearGradient>
+    <linearGradient id="arrowGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <filter id="shadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0f172a" flood-opacity="0.06"/>
+    </filter>
+    <style>
+      .f { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="400" rx="18" fill="url(#bg)" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="460" y="34" text-anchor="middle" class="f" font-size="16" font-weight="700" fill="#0f172a">一眼看懂：传统浏览器 AI 插件 vs PrismSide</text>
+
+  <!-- LEFT CARD: BEFORE -->
+  <g filter="url(#shadow)">
+    <rect x="28" y="54" width="390" height="320" rx="14" fill="#ffffff" stroke="#fecdd3" stroke-width="1.2"/>
+    <path d="M28 68 Q28 54 42 54 L404 54 Q418 54 418 68 L418 98 L28 98 Z" fill="url(#roseHead)"/>
+    <line x1="28" y1="98" x2="418" y2="98" stroke="#fecdd3" stroke-width="1"/>
+  </g>
+  <circle cx="48" cy="76" r="5" fill="#fb7185"/>
+  <text x="62" y="81" class="f" font-size="13.5" font-weight="700" fill="#9f1239">传统侧边栏插件的常见痛点</text>
+
+  <g class="f">
+    <rect x="44" y="114" width="358" height="44" rx="9" fill="#fff5f5" stroke="#ffe4e6"/>
+    <text x="58" y="133" font-size="12.5" font-weight="600" fill="#881337">✕ 绑定单一厂商或高价月付订阅</text>
+    <text x="58" y="150" font-size="11.2" fill="#9f1239">不能混用 Kimi / DeepSeek / Claude / Gemini / Ollama</text>
+
+    <rect x="44" y="166" width="358" height="44" rx="9" fill="#fff5f5" stroke="#ffe4e6"/>
+    <text x="58" y="185" font-size="12.5" font-weight="600" fill="#881337">✕ 只能纯文字聊天，动不了网页</text>
+    <text x="58" y="202" font-size="11.2" fill="#9f1239">跨页对比要手动复制，课件下载反复跳转还被 IDM 弹窗打断</text>
+
+    <rect x="44" y="218" width="358" height="44" rx="9" fill="#fff5f5" stroke="#ffe4e6"/>
+    <text x="58" y="237" font-size="12.5" font-weight="600" fill="#881337">✕ 公式乱码、视频不会定位</text>
+    <text x="58" y="254" font-size="11.2" fill="#9f1239">数学推导原样吐 LaTeX 源码，看长视频只能手拖进度条</text>
+
+    <rect x="44" y="270" width="358" height="44" rx="9" fill="#fff5f5" stroke="#ffe4e6"/>
+    <text x="58" y="289" font-size="12.5" font-weight="600" fill="#881337">✕ 必须登录第三方云账号</text>
+    <text x="58" y="306" font-size="11.2" fill="#9f1239">网页正文与对话记录经云端中转，私有站点与密钥不够安心</text>
+
+    <rect x="44" y="324" width="358" height="34" rx="8" fill="#ffe4e6"/>
+    <text x="223" y="345" text-anchor="middle" font-size="11.5" font-weight="600" fill="#9f1239">割裂 · 重复粘贴 · 被插件与平台牵着走</text>
+  </g>
+
+  <!-- CENTER ARROW -->
+  <g>
+    <rect x="434" y="196" width="52" height="36" rx="18" fill="url(#arrowGrad)"/>
+    <path d="M450 214 L469 214 M463 208 L470 214 L463 220" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </g>
+
+  <!-- RIGHT CARD: PRISMSIDE -->
+  <g filter="url(#shadow)">
+    <rect x="502" y="54" width="390" height="320" rx="14" fill="#ffffff" stroke="#99f6e4" stroke-width="1.2"/>
+    <path d="M502 68 Q502 54 516 54 L878 54 Q892 54 892 68 L892 98 L502 98 Z" fill="url(#tealHead)"/>
+    <line x1="502" y1="98" x2="892" y2="98" stroke="#99f6e4" stroke-width="1"/>
+  </g>
+  <circle cx="522" cy="76" r="5" fill="#0f766e"/>
+  <text x="536" y="81" class="f" font-size="13.5" font-weight="700" fill="#115e59">启用 PrismSide 后的浏览器工作流</text>
+
+  <g class="f">
+    <rect x="518" y="114" width="358" height="44" rx="9" fill="#f0fdfa" stroke="#ccfbf1"/>
+    <text x="532" y="133" font-size="12.5" font-weight="600" fill="#134e4a">✓ 12+ 厂商自由切 · BYOK 直连 &amp; 本地 Ollama</text>
+    <text x="532" y="150" font-size="11.2" fill="#0f766e">支持 OpenAI / Claude / Gemini 原生流式 + 一键「换模型重试」</text>
+
+    <rect x="518" y="166" width="358" height="44" rx="9" fill="#f0fdfa" stroke="#ccfbf1"/>
+    <text x="532" y="185" font-size="12.5" font-weight="600" fill="#134e4a">✓ 读 · 看 · 控 · 下 全链路打通</text>
+    <text x="532" y="202" font-size="11.2" fill="#0f766e">划词同步 / Alt+A 框选 / 多页 Agent / 绕开 IDM 选位置批量下载</text>
+
+    <rect x="518" y="218" width="358" height="44" rx="9" fill="#f0fdfa" stroke="#ccfbf1"/>
+    <text x="532" y="237" font-size="12.5" font-weight="600" fill="#134e4a">✓ 离线 KaTeX 精排 + 视频时间轴直跳</text>
+    <text x="532" y="254" font-size="11.2" fill="#0f766e">公式 0 CDN 依赖，点击 [MM:SS] 胶囊直接把原视频跳到对应秒</text>
+
+    <rect x="518" y="270" width="358" height="44" rx="9" fill="#f0fdfa" stroke="#ccfbf1"/>
+    <text x="532" y="289" font-size="12.5" font-weight="600" fill="#134e4a">✓ 纯本地运行 · 可录技能 &amp; 定时巡检</text>
+    <text x="532" y="306" font-size="11.2" fill="#0f766e">0 后端 0 遥测，操作可沉淀为标准 SKILL.md，后台自动定时总结</text>
+
+    <rect x="518" y="324" width="358" height="34" rx="8" fill="#ccfbf1"/>
+    <text x="697" y="345" text-anchor="middle" font-size="11.5" font-weight="600" fill="#115e59">统一 · 本地可控 · 所有高频网页任务一栏闭环</text>
+  </g>
+</svg>
